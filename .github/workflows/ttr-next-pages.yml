@@ -57,9 +57,13 @@ jobs:
           test -f _site/assets/props-r10/atlas-camera-70.png
           test "$(cat _site/version.txt)" = 'R15M1-cumulativa-offline'
           test "$(find _site/assets/garage-r15k -name '*.webp' | wc -l)" -eq 20
-      - uses: actions/upload-pages-artifact@v4
+      - name: Carica artefatto univoco
+        uses: actions/upload-pages-artifact@v4
         with:
           path: _site
+          name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Pubblica
         id: deployment
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
