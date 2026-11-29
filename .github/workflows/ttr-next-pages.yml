@@ -1,4 +1,4 @@
-name: Pubblica TTR Next R15M16
+name: Pubblica TTR Next R15M17
 on:
   workflow_dispatch:
   push:
@@ -10,7 +10,7 @@ on:
       - 'r15j-patch.zip'
       - 'r15k-patch.zip'
       - 'r15l-patch.zip'
-      - 'r15m16-patch.zip'
+      - 'r15m17-patch.zip'
       - '.github/workflows/ttr-next-pages.yml'
 permissions:
   contents: read
@@ -49,9 +49,9 @@ jobs:
           echo "47ba5b4c5d9419194cbe3c82a4654091a56e7a91c4df4a96c5492e2434095219  r15l-patch.zip" | sha256sum -c -
           unzip -tq r15l-patch.zip
           unzip -oq r15l-patch.zip -d _site
-          echo "6f249c493e9043d02cc31561bcf5625b83fcffc3e79afd3d364b5d658248845e  r15m16-patch.zip" | sha256sum -c -
-          unzip -tq r15m16-patch.zip
-          unzip -oq r15m16-patch.zip -d _site
+          echo "fcc1f40e882faedd55e80fec07bb29116c7d41019a41f878c105d3001ffb7f9a  r15m17-patch.zip" | sha256sum -c -
+          unzip -tq r15m17-patch.zip
+          unzip -oq r15m17-patch.zip -d _site
           test -f _site/css/22-r15m12-settings-arcade.css
           test -f _site/css/23-r15m13-mode-arcade.css
           test -f _site/css/24-r15m14-classification.css
@@ -64,7 +64,7 @@ jobs:
           test -f _site/index.html
           test -f _site/js/06-game-legacy.js
           test -f _site/assets/props-r10/atlas-camera-70.png
-          test "$(cat _site/version.txt)" = 'R15M16-cumulativa-offline'
+          test "$(cat _site/version.txt)" = 'R15M17-cumulativa-offline'
           test -f _site/css/21-r15m10-settings-track.css
           test "$(find _site/assets/garage-r15k -name '*.webp' | wc -l)" -eq 20
       - name: Definisci nome artefatto
