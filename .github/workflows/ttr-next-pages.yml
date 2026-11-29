@@ -1,4 +1,4 @@
-name: Pubblica TTR Next R15I
+name: Pubblica TTR Next R15J
 on:
   workflow_dispatch:
   push:
@@ -7,6 +7,7 @@ on:
       - 'r15h-site.part-*'
       - 'r15h-site.sha256'
       - 'r15i-patch.zip'
+      - 'r15j-patch.zip'
       - '.github/workflows/ttr-next-pages.yml'
 permissions:
   contents: read
@@ -36,10 +37,13 @@ jobs:
           echo "8158edd4d838d2f898a8b561fc0da2a4697b8134677802d2fe49531026a51fae  r15i-patch.zip" | sha256sum -c -
           unzip -tq r15i-patch.zip
           unzip -oq r15i-patch.zip -d _site
+          echo "52d543803772b1874bb83f38f2071b91a0f90b62d7cb07091100200a8386cea7  r15j-patch.zip" | sha256sum -c -
+          unzip -tq r15j-patch.zip
+          unzip -oq r15j-patch.zip -d _site
           test -f _site/index.html
           test -f _site/js/06-game-legacy.js
           test -f _site/assets/props-r10/atlas-camera-70.png
-          test "$(cat _site/version.txt)" = 'R15I-cumulativa-offline'
+          test "$(cat _site/version.txt)" = 'R15J-cumulativa-offline'
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
