@@ -1,1 +1,45 @@
+name: Pubblica TTR Next R15H
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'r15h-site.part-*'
+      - 'r15h-site.sha256'
+      - '.github/workflows/ttr-next-pages.yml'
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: ttr-next-pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/configure-pages@v5
+      - name: Ricomponi e verifica il client
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p _site
+          cat r15h-site.part-00 r15h-site.part-01 r15h-site.part-02 r15h-site.part-03 > site.zip
+          sha256sum -c r15h-site.sha256
+          unzip -tq site.zip
+          unzip -q site.zip -d _site
+          test -f _site/index.html
+          test -f _site/js/06-game-legacy.js
+          test -f _site/assets/props-r10/atlas-camera-70.png
+          test "$(cat _site/version.txt)" = 'R15H-cumulativa-offline'
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - name: Pubblica
+        id: deployment
+        uses: actions/deploy-pages@v4
 
