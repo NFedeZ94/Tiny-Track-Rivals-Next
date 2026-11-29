@@ -1,4 +1,4 @@
-name: Pubblica TTR Next R15M12
+name: Pubblica TTR Next R15M13
 on:
   workflow_dispatch:
   push:
@@ -10,10 +10,7 @@ on:
       - 'r15j-patch.zip'
       - 'r15k-patch.zip'
       - 'r15l-patch.zip'
-      - 'r15m9-patch.zip'
-      - 'r15m10-ui-patch.zip'
-      - 'r15m11-ui-patch.zip'
-      - 'r15m12-ui-patch.zip'
+      - 'r15m13-patch.zip'
       - '.github/workflows/ttr-next-pages.yml'
 permissions:
   contents: read
@@ -52,23 +49,16 @@ jobs:
           echo "47ba5b4c5d9419194cbe3c82a4654091a56e7a91c4df4a96c5492e2434095219  r15l-patch.zip" | sha256sum -c -
           unzip -tq r15l-patch.zip
           unzip -oq r15l-patch.zip -d _site
-          echo "e953040980e53d7dd3c0e60fa8a0a3d97172bd7aad329963a629cc934830b28c  r15m9-patch.zip" | sha256sum -c -
-          unzip -tq r15m9-patch.zip
-          unzip -oq r15m9-patch.zip -d _site
-          echo "19cb4e020f1976ef751e4f1311ddeeb6c569cad594c1f594d49bd120a43bc390  r15m10-ui-patch.zip" | sha256sum -c -
-          unzip -tq r15m10-ui-patch.zip
-          unzip -oq r15m10-ui-patch.zip -d _site
-          echo "9a34d9be1a72c8cbcdd8f307165c4c4886f4ef87c99be243daa295cdfe2851ba  r15m11-ui-patch.zip" | sha256sum -c -
-          unzip -tq r15m11-ui-patch.zip
-          unzip -oq r15m11-ui-patch.zip -d _site
-          echo "6f7570625333f0421b3ec2fe8df442e60a9915f2b4dc0a3177369a059f8ac16d  r15m12-ui-patch.zip" | sha256sum -c -
-          unzip -tq r15m12-ui-patch.zip
-          unzip -oq r15m12-ui-patch.zip -d _site
+          echo "c354142874138bef0fb0ec7f8477cd1a9c136233952f876b9c9a0a32f2d24e9a  r15m13-patch.zip" | sha256sum -c -
+          unzip -tq r15m13-patch.zip
+          unzip -oq r15m13-patch.zip -d _site
           test -f _site/css/22-r15m12-settings-arcade.css
+          test -f _site/css/23-r15m13-mode-arcade.css
+          test -f _site/js/15b-box-biliardo-rules.js
           test -f _site/index.html
           test -f _site/js/06-game-legacy.js
           test -f _site/assets/props-r10/atlas-camera-70.png
-          test "$(cat _site/version.txt)" = 'R15M12-cumulativa-offline'
+          test "$(cat _site/version.txt)" = 'R15M13-cumulativa-offline'
           test -f _site/css/21-r15m10-settings-track.css
           test "$(find _site/assets/garage-r15k -name '*.webp' | wc -l)" -eq 20
       - name: Definisci nome artefatto
