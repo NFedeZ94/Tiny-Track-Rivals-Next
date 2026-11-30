@@ -1,4 +1,4 @@
-name: Pubblica TTR Next R16B.4-reverse1
+name: Pubblica TTR Next R16B.5-circuit1
 on:
   workflow_dispatch:
   push:
@@ -12,6 +12,7 @@ on:
       - 'r15l-patch.zip'
       - 'r16b3-client-patch.zip'
       - 'r16b4-reverse-patch.py'
+      - 'r16b5-client-patch.zip'
       - '.github/workflows/ttr-next-pages.yml'
 permissions:
   contents: read
@@ -29,7 +30,10 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: actions/configure-pages@v5
-      - name: Ricomponi e verifica il client
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Ricomponi il client R16B.3
         shell: bash
         run: |
           set -euo pipefail
@@ -54,30 +58,28 @@ jobs:
           unzip -tq r16b3-client-patch.zip
           unzip -oq r16b3-client-patch.zip -d _site
           test "$(cat _site/version.txt)" = 'R16B.3-cumulativa'
-      - name: Applica patch R16B.4 e collaudo
+      - name: Applica patch retromarcia R16B.4
         shell: bash
         run: |
           set -euo pipefail
+          echo "dd585b2705b80f65a1e81971d96808dc45a01b3251a958f93ffe1e73bf47e6e7  r16b4-reverse-patch.py" | sha256sum -c -
           python3 r16b4-reverse-patch.py _site
           test "$(cat _site/version.txt)" = 'R16B.4-reverse1-cumulativa'
-          test -f _site/css/21-r15m10-settings-track.css
-          test -f _site/css/22-r15m12-settings-arcade.css
-          test -f _site/css/23-r15m13-mode-arcade.css
-          test -f _site/css/24-r15m14-classification.css
-          test -f _site/css/25-r15m16-loading-safearea.css
-          test -f _site/css/26-r16b-online.css
-          test -f _site/css/27-r16b1.css
-          test -f _site/css/28-r16b2-immersive.css
-          test -f _site/js/21-online-netcode.js
-          test -f _site/js/26-r16b2-immersive.js
-          test -f _site/manifest.webmanifest
-          test -f _site/js/25-r15m14-sizing.js
-          test -f _site/js/25b-race-classification.js
-          test -f _site/js/17-bagno-sprint-track.js
-          test -f _site/js/17b-bagno-sprint-rules.js
-          test -f _site/js/15b-box-biliardo-rules.js
+      - name: Applica e verifica R16B.5-circuit1
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "351ec952f0b586679a2430bbf662d7c6f90476462ceded10432fdbbff75b1bfe  r16b5-client-patch.zip" | sha256sum -c -
+          unzip -tq r16b5-client-patch.zip
+          unzip -oq r16b5-client-patch.zip -d _site
+          test "$(cat _site/version.txt)" = 'R16B.5-circuit1-cumulativa'
+          for f in _site/js/*.js; do node --check "$f"; done
+          node --test _site/tests/r16b5-circuit-test.cjs
+          rm _site/tests/r16b5-circuit-test.cjs
+          for f in 21-r15m10-settings-track.css 22-r15m12-settings-arcade.css 23-r15m13-mode-arcade.css 24-r15m14-classification.css 25-r15m16-loading-safearea.css 26-r16b-online.css 27-r16b1.css 28-r16b2-immersive.css; do test -f "_site/css/$f"; done
+          for f in 21-online-netcode.js 26-r16b2-immersive.js 25-r15m14-sizing.js 25b-race-classification.js 17-bagno-sprint-track.js 17b-bagno-sprint-rules.js 15b-box-biliardo-rules.js 06-game-legacy.js; do test -f "_site/js/$f"; done
           test -f _site/index.html
-          test -f _site/js/06-game-legacy.js
+          test -f _site/manifest.webmanifest
           test -f _site/assets/props-r10/atlas-camera-70.png
           test "$(find _site/assets/garage-r15k -name '*.webp' | wc -l)" -eq 20
       - name: Definisci nome artefatto
