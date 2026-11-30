@@ -1,4 +1,4 @@
-name: Pubblica TTR Next R16B.6-balance1
+name: Pubblica TTR Next R16B.6-balance1 ELIM1
 on:
   workflow_dispatch:
   push:
@@ -14,6 +14,7 @@ on:
       - 'r16b4-reverse-patch.py'
       - 'r16b5-client-patch.zip'
       - 'r16b6-client-patch.zip'
+      - 'r16b6-elim1-client-patch.zip'
       - '.github/workflows/ttr-next-pages.yml'
 permissions:
   contents: read
@@ -94,6 +95,17 @@ jobs:
           for f in _site/js/*.js; do node --check "$f"; done
           node --test _site/tests/r16b6-balance-test.cjs
           rm _site/tests/r16b6-balance-test.cjs
+      - name: Applica e verifica ELIM1
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "f73acd2318150dd5ed19a2755686b88a09a11eff815b6c053657da9f3280dc93  r16b6-elim1-client-patch.zip" | sha256sum -c -
+          unzip -tq r16b6-elim1-client-patch.zip
+          unzip -oq r16b6-elim1-client-patch.zip -d _site
+          test "$(cat _site/version.txt)" = 'R16B.6-balance1-ELIM1-cumulativa'
+          for f in _site/js/*.js; do node --check "$f"; done
+          node --test _site/tests/r16b6-elim1-test.cjs
+          rm _site/tests/r16b6-elim1-test.cjs
       - name: Definisci nome artefatto
         id: artifact
         run: echo "name=github-pages-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
