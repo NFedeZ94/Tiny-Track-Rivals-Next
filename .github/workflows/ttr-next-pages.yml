@@ -1,4 +1,4 @@
-name: Pubblica TTR ELIM2 e Giardino LAB1 separato
+name: Pubblica TTR Next R16B.7-garden1
 on:
   workflow_dispatch:
   push:
@@ -16,7 +16,7 @@ on:
       - 'r16b6-client-patch.zip'
       - 'r16b6-elim1-client-patch.zip'
       - 'r16b6-elim2-client-patch.zip'
-      - 'r16b6-garden-lab1-client-patch.zip'
+      - 'r16b7-garden1-client-patch.zip'
       - '.github/workflows/ttr-next-pages.yml'
 permissions:
   contents: read
@@ -119,25 +119,19 @@ jobs:
           for f in _site/js/*.js; do node --check "$f"; done
           node --test _site/tests/r16b6-elim2-test.cjs
           rm _site/tests/r16b6-elim2-test.cjs
-      - name: Crea il laboratorio Giardino senza modificare ELIM2
+      - name: Integra Giardino nella pagina principale
         shell: bash
         run: |
           set -euo pipefail
-          echo "0aa3f0a79fff1d7f520cfd90f76fbd0d2d5281804865de17ebebcffd27aa8400  r16b6-garden-lab1-client-patch.zip" | sha256sum -c -
-          unzip -tq r16b6-garden-lab1-client-patch.zip
-          test ! -e _gardenlab
+          echo "2742c89f28a3268f4a8eed8da8265c62fa36ce009fb6c08dbbfb5c24c73ff073  r16b7-garden1-client-patch.zip" | sha256sum -c -
+          unzip -tq r16b7-garden1-client-patch.zip
+          unzip -oq r16b7-garden1-client-patch.zip -d _site
+          test "$(cat _site/version.txt)" = 'R16B.7-garden1-cumulativa'
+          for f in _site/js/*.js; do node --check "$f"; done
+          node --test _site/tests/garden-main-test.cjs
+          rm _site/tests/garden-main-test.cjs
           test ! -e _site/lab-giardino
-          find _site -type f -print0 | sort -z | xargs -0 sha256sum > stable.sha256
-          cp -a _site _gardenlab
-          unzip -oq r16b6-garden-lab1-client-patch.zip -d _gardenlab
-          test "$(cat _gardenlab/version.txt)" = 'R16B.6-GARDEN-LAB1-cumulativa'
-          for f in _gardenlab/js/*.js; do node --check "$f"; done
-          node --test _gardenlab/tests/garden-lab-test.cjs
-          rm _gardenlab/tests/garden-lab-test.cjs
-          mv _gardenlab _site/lab-giardino
-          sha256sum -c --quiet stable.sha256
-          test "$(cat _site/version.txt)" = 'R16B.6-balance1-ELIM2-cumulativa'
-          test -f _site/lab-giardino/index.html
+          test -f _site/index.html
       - name: Definisci nome artefatto
         id: artifact
         run: echo "name=github-pages-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
