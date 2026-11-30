@@ -1,4 +1,4 @@
-name: Pubblica TTR Next R16B.7-garden1
+name: Pubblica TTR Next R16B.7-garden1-UI1
 on:
   workflow_dispatch:
   push:
@@ -16,7 +16,7 @@ on:
       - 'r16b6-client-patch.zip'
       - 'r16b6-elim1-client-patch.zip'
       - 'r16b6-elim2-client-patch.zip'
-      - 'r16b7-garden1-client-patch.zip'
+      - 'r16b7-garden1-ui1-client-patch.zip'
       - '.github/workflows/ttr-next-pages.yml'
 permissions:
   contents: read
@@ -123,10 +123,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          echo "2742c89f28a3268f4a8eed8da8265c62fa36ce009fb6c08dbbfb5c24c73ff073  r16b7-garden1-client-patch.zip" | sha256sum -c -
-          unzip -tq r16b7-garden1-client-patch.zip
-          unzip -oq r16b7-garden1-client-patch.zip -d _site
-          test "$(cat _site/version.txt)" = 'R16B.7-garden1-cumulativa'
+          echo "ecc2a07429deda5a3392a20697143a1564115d4bdf1bb0e994918a8ea8c6e686  r16b7-garden1-ui1-client-patch.zip" | sha256sum -c -
+          unzip -tq r16b7-garden1-ui1-client-patch.zip
+          unzip -oq r16b7-garden1-ui1-client-patch.zip -d _site
+          test "$(cat _site/version.txt)" = 'R16B.7-garden1-UI1-cumulativa'
           for f in _site/js/*.js; do node --check "$f"; done
           node --test _site/tests/garden-main-test.cjs
           rm _site/tests/garden-main-test.cjs
