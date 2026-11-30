@@ -1,4 +1,4 @@
-name: Pubblica TTR Next R16B.5-circuit1
+name: Pubblica TTR Next R16B.5-circuit1 UI1
 on:
   workflow_dispatch:
   push:
@@ -82,6 +82,46 @@ jobs:
           test -f _site/manifest.webmanifest
           test -f _site/assets/props-r10/atlas-camera-70.png
           test "$(find _site/assets/garage-r15k -name '*.webp' | wc -l)" -eq 20
+      - name: Hotfix UI1 - Icona retromarcia R
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 <<'PY'
+          from pathlib import Path
+          import re
+          from urllib.parse import quote
+
+          site = Path('_site')
+          css = site / 'css/00-core.css'
+          html = site / 'index.html'
+
+          svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path d="M16 8H34C45 8 51 15 51 25C51 33 46 39 40 41L53 56H38L26 40V56H14V8ZM26 19V30H34C38 30 40 28 40 24C40 21 38 19 34 19Z" fill="#fff" fill-rule="evenodd" stroke="#14283c" stroke-width="3" stroke-linejoin="round"/></svg>'
+
+          rule = '#controls #brake::before{background-image:url("data:image/svg+xml,' + quote(svg, safe='') + '")}'
+
+          s, count = re.subn(
+              r'#controls #brake::before\{background-image:url\([^\n]*?\)\}',
+              lambda _: rule,
+              css.read_text(encoding='utf-8')
+          )
+
+          if count != 1:
+              raise SystemExit(f'Expected one brake icon, found {count}')
+
+          h = html.read_text(encoding='utf-8')
+          old = 'css/00-core.css?v=r16b5circuit1'
+
+          if h.count(old) != 1 or 'id="brake" aria-label="Retromarcia / Reverse" title="R">R</button>' not in h:
+              raise SystemExit('Unexpected R16B.5 HTML')
+
+          css.write_text(s, encoding='utf-8')
+          html.write_text(
+              h.replace(old, 'css/00-core.css?v=r16b5circuit1-ui1'),
+              encoding='utf-8'
+          )
+
+          print('PASS: reverse icon replaced, CSS cache version updated')
+          PY
       - name: Definisci nome artefatto
         id: artifact
         run: echo "name=github-pages-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
