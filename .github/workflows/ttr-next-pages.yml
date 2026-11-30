@@ -1,4 +1,4 @@
-name: Pubblica TTR Next R16B.3
+name: Pubblica TTR Next R16B.4-reverse1
 on:
   workflow_dispatch:
   push:
@@ -11,6 +11,7 @@ on:
       - 'r15k-patch.zip'
       - 'r15l-patch.zip'
       - 'r16b3-client-patch.zip'
+      - 'r16b4-reverse-patch.py'
       - '.github/workflows/ttr-next-pages.yml'
 permissions:
   contents: read
@@ -52,6 +53,14 @@ jobs:
           echo "bad7ee6a762368a1fd402434068a1939e843713ed45128759f76911753391626  r16b3-client-patch.zip" | sha256sum -c -
           unzip -tq r16b3-client-patch.zip
           unzip -oq r16b3-client-patch.zip -d _site
+          test "$(cat _site/version.txt)" = 'R16B.3-cumulativa'
+      - name: Applica patch R16B.4 e collaudo
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 r16b4-reverse-patch.py _site
+          test "$(cat _site/version.txt)" = 'R16B.4-reverse1-cumulativa'
+          test -f _site/css/21-r15m10-settings-track.css
           test -f _site/css/22-r15m12-settings-arcade.css
           test -f _site/css/23-r15m13-mode-arcade.css
           test -f _site/css/24-r15m14-classification.css
@@ -70,8 +79,6 @@ jobs:
           test -f _site/index.html
           test -f _site/js/06-game-legacy.js
           test -f _site/assets/props-r10/atlas-camera-70.png
-          test "$(cat _site/version.txt)" = 'R16B.3-cumulativa'
-          test -f _site/css/21-r15m10-settings-track.css
           test "$(find _site/assets/garage-r15k -name '*.webp' | wc -l)" -eq 20
       - name: Definisci nome artefatto
         id: artifact
