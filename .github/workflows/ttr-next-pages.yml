@@ -1,4 +1,4 @@
-name: Pubblica Market Rush R3B FIX1 + laboratorio R16C.4
+name: Pubblica Market Rush R3B FIX2A + laboratorio R16C.4
 on:
   workflow_dispatch:
   push:
@@ -21,6 +21,7 @@ on:
       - 'r16b7-garden1-fix22-client-patch.zip'
       - 'market-r3b-client-patch.zip'
       - 'market-r3b-fix1-main-patch.zip'
+      - 'market-r3b-fix2a-client-patch.zip'
       - '.github/workflows/ttr-next-pages.yml'
 
 permissions:
@@ -238,6 +239,30 @@ jobs:
           sha256sum --quiet -c "$RUNNER_TEMP/ttr-lab-before-fix1.sha256"
           find _site/lab-online -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-lab-after-fix1.sha256"
           cmp "$RUNNER_TEMP/ttr-lab-before-fix1.sha256" "$RUNNER_TEMP/ttr-lab-after-fix1.sha256"
+
+      - name: Applica Market Rush FIX2A a entrambi i client
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(cat _site/version.txt)" = 'R16B.7-market-R3B-FIX1'
+          test "$(cat _site/lab-online/version.txt)" = 'R16C.4-market-R3B'
+          sha256sum _site/lab-online/js/r16c-host-config.js > "$RUNNER_TEMP/ttr-host-before-fix2.sha256"
+          echo "a72805d2edc84aa58fd38ad99d149b4b53f246ddc1e546961e82a5859df8a9ad  market-r3b-fix2a-client-patch.zip" | sha256sum -c -
+          unzip -tq market-r3b-fix2a-client-patch.zip
+          unzip -oq market-r3b-fix2a-client-patch.zip -d _site
+          test "$(cat _site/version.txt)" = 'R16B.7-market-R3B-FIX2A'
+          test "$(cat _site/lab-online/version.txt)" = 'R16C.4-market-R3B-FIX2A'
+          sha256sum --quiet -c "$RUNNER_TEMP/ttr-host-before-fix2.sha256"
+          for f in _site/js/*.js _site/lab-online/js/*.js; do node --check "$f"; done
+          node --test _site/tests/market-fix2-test.cjs _site/tests/market-selector-fix2-test.cjs
+          node --test _site/lab-online/tests/market-fix2-test.cjs
+          TTR_TEST_ROOT="$PWD/_site/lab-online" node --test _site/tests/market-selector-fix2-test.cjs
+          rm _site/tests/market-fix2-test.cjs _site/tests/market-selector-fix2-test.cjs _site/lab-online/tests/market-fix2-test.cjs
+          cmp _site/js/28-market-rush.js _site/lab-online/js/28-market-rush.js
+          for f in floor.webp jar.png tuna.png water.png butter.png crate.png coffee.png; do
+            test -f "_site/assets/market-r3b/$f"
+            cmp "_site/assets/market-r3b/$f" "_site/lab-online/assets/market-r3b/$f"
+          done
 
       - name: Definisci nome artefatto
         id: artifact
