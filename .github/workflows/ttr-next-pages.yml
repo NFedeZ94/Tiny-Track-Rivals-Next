@@ -1,4 +1,4 @@
-name: Pubblica TTR Next R16B.7-garden1-FIX19 - CPU e power-up
+name: Pubblica TTR Next R16B.7-garden1-FIX20 - Circuit Refinement
 on:
   workflow_dispatch:
   push:
@@ -16,7 +16,7 @@ on:
       - 'r16b6-client-patch.zip'
       - 'r16b6-elim1-client-patch.zip'
       - 'r16b6-elim2-client-patch.zip'
-      - 'r16b7-garden1-fix19-client-patch.zip'
+      - 'r16b7-garden1-fix20-client-patch.zip'
       - '.github/workflows/ttr-next-pages.yml'
 permissions:
   contents: read
@@ -119,17 +119,17 @@ jobs:
           for f in _site/js/*.js; do node --check "$f"; done
           node --test _site/tests/r16b6-elim2-test.cjs
           rm _site/tests/r16b6-elim2-test.cjs
-      - name: Integra FIX19 - CPU e power-up
+      - name: Integra FIX20 - Circuit Refinement
         shell: bash
         run: |
           set -euo pipefail
-          echo "a247ec64ca842e1ef677990db7a3e5d7faf31db986ce76875b515b41683e643f  r16b7-garden1-fix19-client-patch.zip" | sha256sum -c -
-          unzip -tq r16b7-garden1-fix19-client-patch.zip
-          unzip -oq r16b7-garden1-fix19-client-patch.zip -d _site
-          test "$(cat _site/version.txt)" = 'R16B.7-garden1-FIX19-cumulativa'
+          echo "9d26bf8f6a33d9098819d5757b9c4c5a892c9a14d6c1af7d270e4a9b30365ae0  r16b7-garden1-fix20-client-patch.zip" | sha256sum -c -
+          unzip -tq r16b7-garden1-fix20-client-patch.zip
+          unzip -oq r16b7-garden1-fix20-client-patch.zip -d _site
+          test "$(cat _site/version.txt)" = 'R16B.7-garden1-FIX20-cumulativa'
           for f in _site/js/*.js; do node --check "$f"; done
-          node --test _site/tests/garden-main-test.cjs _site/tests/racing-intelligence-test.cjs
-          rm _site/tests/garden-main-test.cjs _site/tests/racing-intelligence-test.cjs
+          node --test _site/tests/garden-main-test.cjs _site/tests/racing-intelligence-test.cjs _site/tests/circuit-refinement-test.cjs
+          rm _site/tests/garden-main-test.cjs _site/tests/racing-intelligence-test.cjs _site/tests/circuit-refinement-test.cjs
           test ! -e _site/lab-giardino
           test -f _site/index.html
       - name: Definisci nome artefatto
