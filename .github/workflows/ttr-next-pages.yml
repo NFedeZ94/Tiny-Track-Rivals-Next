@@ -1,4 +1,4 @@
-name: Pubblica FIX20 + laboratorio R16C.3 Giardino Online
+name: Pubblica FIX22 + laboratorio R16C.4 allineato
 on:
   workflow_dispatch:
   push:
@@ -17,7 +17,8 @@ on:
       - 'r16b6-elim1-client-patch.zip'
       - 'r16b6-elim2-client-patch.zip'
       - 'r16b7-garden1-fix20-client-patch.zip'
-      - 'r16c3-client-patch.zip'
+      - 'r16c4-client-patch.zip'
+      - 'r16b7-garden1-fix22-client-patch.zip'
       - '.github/workflows/ttr-next-pages.yml'
 permissions:
   contents: read
@@ -133,7 +134,7 @@ jobs:
           rm _site/tests/garden-main-test.cjs _site/tests/racing-intelligence-test.cjs _site/tests/circuit-refinement-test.cjs
           test ! -e _site/lab-giardino
           test -f _site/index.html
-      - name: Crea laboratorio R16C.3 senza modificare FIX20
+      - name: Crea laboratorio R16C.4 senza modificare FIX20
         shell: bash
         env:
           TTR_R16C_SERVER_ORIGIN: ${{ vars.TTR_R16C_SERVER_ORIGIN }}
@@ -141,14 +142,14 @@ jobs:
           set -euo pipefail
           test "$(cat _site/version.txt)" = 'R16B.7-garden1-FIX20-cumulativa'
           test ! -e _site/lab-online
-          echo "1dfa2df6816d4a9c27309d8c20743ea80aace332caafe8a722278f707020d3d8  r16c3-client-patch.zip" | sha256sum -c -
-          unzip -tq r16c3-client-patch.zip
+          echo "5c24e46ea52fe8118c35030739e06a52837c3521bfab1a7fc9132c9b13af9f2f  r16c4-client-patch.zip" | sha256sum -c -
+          unzip -tq r16c4-client-patch.zip
           cp -a _site "$RUNNER_TEMP/ttr-online-lab"
-          unzip -oq r16c3-client-patch.zip -d "$RUNNER_TEMP/ttr-online-lab"
-          test "$(cat "$RUNNER_TEMP/ttr-online-lab/version.txt")" = 'R16C.3-garden-FIX20'
+          unzip -oq r16c4-client-patch.zip -d "$RUNNER_TEMP/ttr-online-lab"
+          test "$(cat "$RUNNER_TEMP/ttr-online-lab/version.txt")" = 'R16C.4-garden-FIX22'
           for f in "$RUNNER_TEMP/ttr-online-lab"/js/*.js; do node --check "$f"; done
-          node --test "$RUNNER_TEMP/ttr-online-lab/tests/r16c3-events-test.cjs"
-          rm "$RUNNER_TEMP/ttr-online-lab/tests/r16c3-events-test.cjs"
+          node --test "$RUNNER_TEMP/ttr-online-lab/tests/r16c3-events-test.cjs" "$RUNNER_TEMP/ttr-online-lab/tests/fix21-elimination-garden-test.cjs" "$RUNNER_TEMP/ttr-online-lab/tests/fix22-cpu-test.cjs"
+          rm "$RUNNER_TEMP/ttr-online-lab/tests/r16c3-events-test.cjs" "$RUNNER_TEMP/ttr-online-lab/tests/fix21-elimination-garden-test.cjs" "$RUNNER_TEMP/ttr-online-lab/tests/fix22-cpu-test.cjs"
           python3 - "$RUNNER_TEMP/ttr-online-lab/js/r16c-host-config.js" <<'PYCODE'
           import os, sys, json
           from urllib.parse import urlsplit
@@ -166,6 +167,26 @@ jobs:
           node --check "$RUNNER_TEMP/ttr-online-lab/js/r16c-host-config.js"
           mv "$RUNNER_TEMP/ttr-online-lab" _site/lab-online
           test "$(cat _site/version.txt)" = 'R16B.7-garden1-FIX20-cumulativa'
+      - name: Applica FIX22 solo al client principale
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(cat _site/version.txt)" = 'R16B.7-garden1-FIX20-cumulativa'
+          test "$(cat _site/lab-online/version.txt)" = 'R16C.4-garden-FIX22'
+          find _site/lab-online -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-lab-before.sha256"
+          echo "cbc0df909bf93b486ae299594554f6799072145b168e570daebf9d76a1730ab4  r16b7-garden1-fix22-client-patch.zip" | sha256sum -c -
+          unzip -tq r16b7-garden1-fix22-client-patch.zip
+          unzip -oq r16b7-garden1-fix22-client-patch.zip -d _site
+          test "$(cat _site/version.txt)" = 'R16B.7-garden1-FIX22-cumulativa'
+          test "$(cat _site/lab-online/version.txt)" = 'R16C.4-garden-FIX22'
+          for f in _site/js/*.js; do node --check "$f"; done
+          node --test _site/tests/fix21-elimination-garden-test.cjs _site/tests/fix22-cpu-test.cjs
+          rm _site/tests/fix21-elimination-garden-test.cjs _site/tests/fix22-cpu-test.cjs
+          sha256sum --quiet -c "$RUNNER_TEMP/ttr-lab-before.sha256"
+          find _site/lab-online -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-lab-after.sha256"
+          cmp "$RUNNER_TEMP/ttr-lab-before.sha256" "$RUNNER_TEMP/ttr-lab-after.sha256"
+          cmp _site/js/27c-garden-engine-adapter.js _site/lab-online/js/27c-garden-engine-adapter.js
+          test -f _site/index.html
       - name: Definisci nome artefatto
         id: artifact
         run: echo "name=github-pages-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
