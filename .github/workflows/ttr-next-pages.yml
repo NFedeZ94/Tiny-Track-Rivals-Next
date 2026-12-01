@@ -1,4 +1,4 @@
-name: Pubblica TTR Next R16B.7-garden1-FIX6
+name: Pubblica TTR Next R16B.7-garden1-FIX8
 on:
   workflow_dispatch:
   push:
@@ -16,7 +16,7 @@ on:
       - 'r16b6-client-patch.zip'
       - 'r16b6-elim1-client-patch.zip'
       - 'r16b6-elim2-client-patch.zip'
-      - 'r16b7-garden1-fix6-client-patch.zip'
+      - 'r16b7-garden1-fix8-client-patch.zip'
       - '.github/workflows/ttr-next-pages.yml'
 permissions:
   contents: read
@@ -119,14 +119,14 @@ jobs:
           for f in _site/js/*.js; do node --check "$f"; done
           node --test _site/tests/r16b6-elim2-test.cjs
           rm _site/tests/r16b6-elim2-test.cjs
-      - name: Integra Giardino FIX6 nella pagina principale
+      - name: Integra Giardino FIX8 nella pagina principale
         shell: bash
         run: |
           set -euo pipefail
-          echo "e48a20d4d49bce60df0d7ef88a7abd10e4e873f5dbe6b507b32b742ec5fff709  r16b7-garden1-fix6-client-patch.zip" | sha256sum -c -
-          unzip -tq r16b7-garden1-fix6-client-patch.zip
-          unzip -oq r16b7-garden1-fix6-client-patch.zip -d _site
-          test "$(cat _site/version.txt)" = 'R16B.7-garden1-FIX6-cumulativa'
+          echo "fa666dbab6f7a5aac721a417a51b042b4babac58a2a709ab5bfc4bb60d7d1c53  r16b7-garden1-fix8-client-patch.zip" | sha256sum -c -
+          unzip -tq r16b7-garden1-fix8-client-patch.zip
+          unzip -oq r16b7-garden1-fix8-client-patch.zip -d _site
+          test "$(cat _site/version.txt)" = 'R16B.7-garden1-FIX8-cumulativa'
           for f in _site/js/*.js; do node --check "$f"; done
           node --test _site/tests/garden-main-test.cjs
           rm _site/tests/garden-main-test.cjs
