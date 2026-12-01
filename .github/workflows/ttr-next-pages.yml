@@ -1,4 +1,4 @@
-name: Pubblica FIX22 + laboratorio R16C.4 Market R3B
+name: Pubblica Market Rush R3B FIX1 + laboratorio R16C.4
 on:
   workflow_dispatch:
   push:
@@ -20,6 +20,7 @@ on:
       - 'r16c4-client-patch.zip'
       - 'r16b7-garden1-fix22-client-patch.zip'
       - 'market-r3b-client-patch.zip'
+      - 'market-r3b-fix1-main-patch.zip'
       - '.github/workflows/ttr-next-pages.yml'
 
 permissions:
@@ -218,6 +219,25 @@ jobs:
           sha256sum --quiet -c "$RUNNER_TEMP/ttr-public-before-market.sha256"
           find _site -path _site/lab-online -prune -o -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-public-after-market.sha256"
           cmp "$RUNNER_TEMP/ttr-public-before-market.sha256" "$RUNNER_TEMP/ttr-public-after-market.sha256"
+
+      - name: Sblocca Market Rush nel client principale FIX1
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(cat _site/version.txt)" = 'R16B.7-garden1-FIX22-cumulativa'
+          test "$(cat _site/lab-online/version.txt)" = 'R16C.4-market-R3B'
+          find _site/lab-online -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-lab-before-fix1.sha256"
+          echo "6ac720db487641214b7c8913fc6f8ca4f6a2e1a46747ae13c04e6db4e62cc615  market-r3b-fix1-main-patch.zip" | sha256sum -c -
+          unzip -tq market-r3b-fix1-main-patch.zip
+          unzip -oq market-r3b-fix1-main-patch.zip -d _site
+          test "$(cat _site/version.txt)" = 'R16B.7-market-R3B-FIX1'
+          for f in _site/js/*.js; do node --check "$f"; done
+          node --test _site/tests/market-r3b-test.cjs _site/tests/market-selector-fix1-test.cjs
+          TTR_TEST_ROOT="$PWD/_site/lab-online" node --test _site/tests/market-selector-fix1-test.cjs
+          rm _site/tests/market-r3b-test.cjs _site/tests/market-selector-fix1-test.cjs
+          sha256sum --quiet -c "$RUNNER_TEMP/ttr-lab-before-fix1.sha256"
+          find _site/lab-online -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-lab-after-fix1.sha256"
+          cmp "$RUNNER_TEMP/ttr-lab-before-fix1.sha256" "$RUNNER_TEMP/ttr-lab-after-fix1.sha256"
 
       - name: Definisci nome artefatto
         id: artifact
