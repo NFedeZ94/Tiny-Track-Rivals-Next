@@ -1,4 +1,4 @@
-name: Pubblica FIX22 + laboratorio R16C.4 allineato
+name: Pubblica FIX22 + laboratorio R16C.4 Market R3B
 on:
   workflow_dispatch:
   push:
@@ -19,15 +19,19 @@ on:
       - 'r16b7-garden1-fix20-client-patch.zip'
       - 'r16c4-client-patch.zip'
       - 'r16b7-garden1-fix22-client-patch.zip'
+      - 'market-r3b-client-patch.zip'
       - '.github/workflows/ttr-next-pages.yml'
+
 permissions:
   contents: read
   actions: read
   pages: write
   id-token: write
+
 concurrency:
   group: ttr-next-pages
   cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -39,6 +43,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+
       - name: Ricomponi il client R16B.3
         shell: bash
         run: |
@@ -64,6 +69,7 @@ jobs:
           unzip -tq r16b3-client-patch.zip
           unzip -oq r16b3-client-patch.zip -d _site
           test "$(cat _site/version.txt)" = 'R16B.3-cumulativa'
+
       - name: Applica patch retromarcia R16B.4
         shell: bash
         run: |
@@ -71,6 +77,7 @@ jobs:
           echo "dd585b2705b80f65a1e81971d96808dc45a01b3251a958f93ffe1e73bf47e6e7  r16b4-reverse-patch.py" | sha256sum -c -
           python3 r16b4-reverse-patch.py _site
           test "$(cat _site/version.txt)" = 'R16B.4-reverse1-cumulativa'
+
       - name: Applica e verifica R16B.5-circuit1
         shell: bash
         run: |
@@ -88,6 +95,7 @@ jobs:
           test -f _site/manifest.webmanifest
           test -f _site/assets/props-r10/atlas-camera-70.png
           test "$(find _site/assets/garage-r15k -name '*.webp' | wc -l)" -eq 20
+
       - name: Applica e verifica R16B.6-balance1
         shell: bash
         run: |
@@ -99,6 +107,7 @@ jobs:
           for f in _site/js/*.js; do node --check "$f"; done
           node --test _site/tests/r16b6-balance-test.cjs
           rm _site/tests/r16b6-balance-test.cjs
+
       - name: Applica e verifica ELIM1
         shell: bash
         run: |
@@ -110,6 +119,7 @@ jobs:
           for f in _site/js/*.js; do node --check "$f"; done
           node --test _site/tests/r16b6-elim1-test.cjs
           rm _site/tests/r16b6-elim1-test.cjs
+
       - name: Applica e verifica ELIM2
         shell: bash
         run: |
@@ -121,6 +131,7 @@ jobs:
           for f in _site/js/*.js; do node --check "$f"; done
           node --test _site/tests/r16b6-elim2-test.cjs
           rm _site/tests/r16b6-elim2-test.cjs
+
       - name: Integra FIX20 - Circuit Refinement
         shell: bash
         run: |
@@ -134,6 +145,7 @@ jobs:
           rm _site/tests/garden-main-test.cjs _site/tests/racing-intelligence-test.cjs _site/tests/circuit-refinement-test.cjs
           test ! -e _site/lab-giardino
           test -f _site/index.html
+
       - name: Crea laboratorio R16C.4 senza modificare FIX20
         shell: bash
         env:
@@ -167,6 +179,7 @@ jobs:
           node --check "$RUNNER_TEMP/ttr-online-lab/js/r16c-host-config.js"
           mv "$RUNNER_TEMP/ttr-online-lab" _site/lab-online
           test "$(cat _site/version.txt)" = 'R16B.7-garden1-FIX20-cumulativa'
+
       - name: Applica FIX22 solo al client principale
         shell: bash
         run: |
@@ -187,14 +200,35 @@ jobs:
           cmp "$RUNNER_TEMP/ttr-lab-before.sha256" "$RUNNER_TEMP/ttr-lab-after.sha256"
           cmp _site/js/27c-garden-engine-adapter.js _site/lab-online/js/27c-garden-engine-adapter.js
           test -f _site/index.html
+
+      - name: Integra Market Rush R3B solo nel laboratorio
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(cat _site/version.txt)" = 'R16B.7-garden1-FIX22-cumulativa'
+          test "$(cat _site/lab-online/version.txt)" = 'R16C.4-garden-FIX22'
+          find _site -path _site/lab-online -prune -o -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-public-before-market.sha256"
+          echo "8dc9cf0e607da3d061084f54260452f094ea7e03b0108842c13151f36c0084ef  market-r3b-client-patch.zip" | sha256sum -c -
+          unzip -tq market-r3b-client-patch.zip
+          unzip -oq market-r3b-client-patch.zip -d _site/lab-online
+          test "$(cat _site/lab-online/version.txt)" = 'R16C.4-market-R3B'
+          for f in _site/lab-online/js/*.js; do node --check "$f"; done
+          node --test _site/lab-online/tests/market-r3b-test.cjs
+          rm _site/lab-online/tests/market-r3b-test.cjs
+          sha256sum --quiet -c "$RUNNER_TEMP/ttr-public-before-market.sha256"
+          find _site -path _site/lab-online -prune -o -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-public-after-market.sha256"
+          cmp "$RUNNER_TEMP/ttr-public-before-market.sha256" "$RUNNER_TEMP/ttr-public-after-market.sha256"
+
       - name: Definisci nome artefatto
         id: artifact
         run: echo "name=github-pages-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+
       - name: Carica artefatto univoco
         uses: actions/upload-pages-artifact@v4
         with:
           path: _site
           name: ${{ steps.artifact.outputs.name }}
+
   deploy:
     needs: build
     runs-on: ubuntu-latest
@@ -225,6 +259,7 @@ jobs:
           done
           echo "::error::Artefatto non disponibile"
           exit 1
+
       - name: Pubblica
         id: deployment
         uses: actions/deploy-pages@v4
