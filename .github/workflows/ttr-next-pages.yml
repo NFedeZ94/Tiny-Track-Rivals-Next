@@ -1,4 +1,4 @@
-name: Pubblica TTR Next R16B.7-garden1-FIX20 - Circuit Refinement
+name: Pubblica FIX20 + laboratorio R16C.3 Giardino Online
 on:
   workflow_dispatch:
   push:
@@ -17,6 +17,7 @@ on:
       - 'r16b6-elim1-client-patch.zip'
       - 'r16b6-elim2-client-patch.zip'
       - 'r16b7-garden1-fix20-client-patch.zip'
+      - 'r16c3-client-patch.zip'
       - '.github/workflows/ttr-next-pages.yml'
 permissions:
   contents: read
@@ -132,6 +133,39 @@ jobs:
           rm _site/tests/garden-main-test.cjs _site/tests/racing-intelligence-test.cjs _site/tests/circuit-refinement-test.cjs
           test ! -e _site/lab-giardino
           test -f _site/index.html
+      - name: Crea laboratorio R16C.3 senza modificare FIX20
+        shell: bash
+        env:
+          TTR_R16C_SERVER_ORIGIN: ${{ vars.TTR_R16C_SERVER_ORIGIN }}
+        run: |
+          set -euo pipefail
+          test "$(cat _site/version.txt)" = 'R16B.7-garden1-FIX20-cumulativa'
+          test ! -e _site/lab-online
+          echo "1dfa2df6816d4a9c27309d8c20743ea80aace332caafe8a722278f707020d3d8  r16c3-client-patch.zip" | sha256sum -c -
+          unzip -tq r16c3-client-patch.zip
+          cp -a _site "$RUNNER_TEMP/ttr-online-lab"
+          unzip -oq r16c3-client-patch.zip -d "$RUNNER_TEMP/ttr-online-lab"
+          test "$(cat "$RUNNER_TEMP/ttr-online-lab/version.txt")" = 'R16C.3-garden-FIX20'
+          for f in "$RUNNER_TEMP/ttr-online-lab"/js/*.js; do node --check "$f"; done
+          node --test "$RUNNER_TEMP/ttr-online-lab/tests/r16c3-events-test.cjs"
+          rm "$RUNNER_TEMP/ttr-online-lab/tests/r16c3-events-test.cjs"
+          python3 - "$RUNNER_TEMP/ttr-online-lab/js/r16c-host-config.js" <<'PYCODE'
+          import os, sys, json
+          from urllib.parse import urlsplit
+          origin = os.environ.get('TTR_R16C_SERVER_ORIGIN', '').strip()
+          if origin:
+              u = urlsplit(origin)
+              if u.scheme != 'https' or not u.hostname or u.username or u.password or u.path not in ('', '/') or u.query or u.fragment:
+                  raise SystemExit('TTR_R16C_SERVER_ORIGIN deve essere una origine HTTPS, senza percorso')
+              origin = 'https://' + u.netloc
+          else:
+              print('Server non ancora configurato; il laboratorio si apre ma Online resta disabilitato.')
+          with open(sys.argv[1], 'w', encoding='utf-8') as f:
+              f.write('window.TTR_R16C_CONFIG=Object.freeze(' + json.dumps({'origin':origin}) + ');\n')
+          PYCODE
+          node --check "$RUNNER_TEMP/ttr-online-lab/js/r16c-host-config.js"
+          mv "$RUNNER_TEMP/ttr-online-lab" _site/lab-online
+          test "$(cat _site/version.txt)" = 'R16B.7-garden1-FIX20-cumulativa'
       - name: Definisci nome artefatto
         id: artifact
         run: echo "name=github-pages-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
