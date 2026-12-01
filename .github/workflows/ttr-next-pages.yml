@@ -1,4 +1,4 @@
-name: Pubblica TTR Next R16B.7-garden1-FIX15 - CPU Racing Intelligence - sei circuiti
+name: Pubblica TTR Next R16B.7-garden1-FIX17 - Rifinitura estetica ponte
 on:
   workflow_dispatch:
   push:
@@ -16,7 +16,7 @@ on:
       - 'r16b6-client-patch.zip'
       - 'r16b6-elim1-client-patch.zip'
       - 'r16b6-elim2-client-patch.zip'
-      - 'r16b7-garden1-fix15-racing-ai-client-patch.zip'
+      - 'r16b7-garden1-fix17-client-patch.zip'
       - '.github/workflows/ttr-next-pages.yml'
 permissions:
   contents: read
@@ -119,14 +119,14 @@ jobs:
           for f in _site/js/*.js; do node --check "$f"; done
           node --test _site/tests/r16b6-elim2-test.cjs
           rm _site/tests/r16b6-elim2-test.cjs
-      - name: Integra FIX15 - CPU Racing Intelligence
+      - name: Integra FIX17 - Rifinitura estetica ponte
         shell: bash
         run: |
           set -euo pipefail
-          echo "ba19297964b1ccaf2c0d26dad89bf23ad3b95c5e8f8634bf6a6c7adf244cfe14  r16b7-garden1-fix15-racing-ai-client-patch.zip" | sha256sum -c -
-          unzip -tq r16b7-garden1-fix15-racing-ai-client-patch.zip
-          unzip -oq r16b7-garden1-fix15-racing-ai-client-patch.zip -d _site
-          test "$(cat _site/version.txt)" = 'R16B.7-garden1-FIX15-cumulativa'
+          echo "28eecb6025e40551bb32220b9f49ecbe5856f8c9a8c10fa6c0abae4a8d47e870  r16b7-garden1-fix17-client-patch.zip" | sha256sum -c -
+          unzip -tq r16b7-garden1-fix17-client-patch.zip
+          unzip -oq r16b7-garden1-fix17-client-patch.zip -d _site
+          test "$(cat _site/version.txt)" = 'R16B.7-garden1-FIX17-cumulativa'
           for f in _site/js/*.js; do node --check "$f"; done
           node --test _site/tests/garden-main-test.cjs _site/tests/racing-intelligence-test.cjs
           rm _site/tests/garden-main-test.cjs _site/tests/racing-intelligence-test.cjs
