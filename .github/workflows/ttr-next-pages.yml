@@ -150,7 +150,7 @@ jobs:
           unzip -tq r16c4-client-patch.zip
           cp -a _site "$RUNNER_TEMP/ttr-online-lab"
           unzip -oq r16c4-client-patch.zip -d "$RUNNER_TEMP/ttr-online-lab"
-          test "$(cat "$RUNNER_TEMP/ttr-online-lab/version.txt)" = 'R16C.4-garden-FIX22'
+          test "$(cat "$RUNNER_TEMP/ttr-online-lab/version.txt")" = 'R16C.4-garden-FIX22'
           for f in "$RUNNER_TEMP/ttr-online-lab"/js/*.js; do node --check "$f"; done
           node --test "$RUNNER_TEMP/ttr-online-lab/tests/r16c3-events-test.cjs" "$RUNNER_TEMP/ttr-online-lab/tests/fix21-elimination-garden-test.cjs" "$RUNNER_TEMP/ttr-online-lab/tests/fix22-cpu-test.cjs"
           rm "$RUNNER_TEMP/ttr-online-lab/tests/r16c3-events-test.cjs" "$RUNNER_TEMP/ttr-online-lab/tests/fix21-elimination-garden-test.cjs" "$RUNNER_TEMP/ttr-online-lab/tests/fix22-cpu-test.cjs"
