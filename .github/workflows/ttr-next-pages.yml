@@ -1,5 +1,5 @@
 
-name: Pubblica FIX23B Sofa R2B LAB
+name: Pubblica FIX23B Sofa R2B MAIN + LAB
 on:
   workflow_dispatch:
   push:
@@ -72,6 +72,7 @@ jobs:
           unzip -tq r16b3-client-patch.zip
           unzip -oq r16b3-client-patch.zip -d _site
           test "$(cat _site/version.txt)" = 'R16B.3-cumulativa'
+
       - name: Applica patch retromarcia R16B.4
         shell: bash
         run: |
@@ -79,6 +80,7 @@ jobs:
           echo "dd585b2705b80f65a1e81971d96808dc45a01b3251a958f93ffe1e73bf47e6e7  r16b4-reverse-patch.py" | sha256sum -c -
           python3 r16b4-reverse-patch.py _site
           test "$(cat _site/version.txt)" = 'R16B.4-reverse1-cumulativa'
+
       - name: Applica e verifica R16B.5-circuit1
         shell: bash
         run: |
@@ -96,6 +98,7 @@ jobs:
           test -f _site/manifest.webmanifest
           test -f _site/assets/props-r10/atlas-camera-70.png
           test "$(find _site/assets/garage-r15k -name '*.webp' | wc -l)" -eq 20
+
       - name: Applica e verifica R16B.6-balance1
         shell: bash
         run: |
@@ -107,6 +110,7 @@ jobs:
           for f in _site/js/*.js; do node --check "$f"; done
           node --test _site/tests/r16b6-balance-test.cjs
           rm _site/tests/r16b6-balance-test.cjs
+
       - name: Applica e verifica ELIM1
         shell: bash
         run: |
@@ -118,6 +122,7 @@ jobs:
           for f in _site/js/*.js; do node --check "$f"; done
           node --test _site/tests/r16b6-elim1-test.cjs
           rm _site/tests/r16b6-elim1-test.cjs
+
       - name: Applica e verifica ELIM2
         shell: bash
         run: |
@@ -129,6 +134,7 @@ jobs:
           for f in _site/js/*.js; do node --check "$f"; done
           node --test _site/tests/r16b6-elim2-test.cjs
           rm _site/tests/r16b6-elim2-test.cjs
+
       - name: Integra FIX20 - Circuit Refinement
         shell: bash
         run: |
@@ -142,6 +148,7 @@ jobs:
           rm _site/tests/garden-main-test.cjs _site/tests/racing-intelligence-test.cjs _site/tests/circuit-refinement-test.cjs
           test ! -e _site/lab-giardino
           test -f _site/index.html
+
       - name: Crea laboratorio R16C.4 senza modificare FIX20
         shell: bash
         env:
@@ -175,6 +182,7 @@ jobs:
           node --check "$RUNNER_TEMP/ttr-online-lab/js/r16c-host-config.js"
           mv "$RUNNER_TEMP/ttr-online-lab" _site/lab-online
           test "$(cat _site/version.txt)" = 'R16B.7-garden1-FIX20-cumulativa'
+
       - name: Applica FIX22 solo al client principale
         shell: bash
         run: |
@@ -195,6 +203,7 @@ jobs:
           cmp "$RUNNER_TEMP/ttr-lab-before.sha256" "$RUNNER_TEMP/ttr-lab-after.sha256"
           cmp _site/js/27c-garden-engine-adapter.js _site/lab-online/js/27c-garden-engine-adapter.js
           test -f _site/index.html
+
       - name: Integra Market Rush R3B solo nel laboratorio
         shell: bash
         run: |
@@ -212,6 +221,7 @@ jobs:
           sha256sum --quiet -c "$RUNNER_TEMP/ttr-public-before-market.sha256"
           find _site -path _site/lab-online -prune -o -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-public-after-market.sha256"
           cmp "$RUNNER_TEMP/ttr-public-before-market.sha256" "$RUNNER_TEMP/ttr-public-after-market.sha256"
+
       - name: Sblocca Market Rush nel client principale FIX1
         shell: bash
         run: |
@@ -387,14 +397,66 @@ jobs:
           cmp "$RUNNER_TEMP/ttr-before-fix23b.sha256" "$RUNNER_TEMP/ttr-after-fix23b.sha256"
           echo 'FIX23B LAB pronta: /lab-fix23b/'
 
+      - name: Pubblica FIX23B nel gioco principale e verifica Sofa Loop
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch=TTR-FIX23B-Sofa-R2B-client-LAB.zip
+          lab=_site/lab-fix23b
+          test "$(cat _site/version.txt)" = 'R16B.7-market-R3B-FIX4A'
+          test "$(cat "$lab/version.txt")" = 'R16B.7-FIX23B-SOFA-R2B-LAB'
+          find _site/lab-online "$lab" -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-labs-before-main.sha256"
+          unzip -oq "$patch" -d _site -x 'tests/*'
+          python3 - <<'PYCODE'
+          import json,re
+          from pathlib import Path
+          root=Path('_site')
+          version='R16B.7-FIX23B-SOFA-R2B-MAIN'
+          p=root/'index.html'; s=p.read_text(encoding='utf-8')
+          assert s.count('TTR_NEXT_R15H::')==1
+          assert '<button id="onlineBtn"' in s
+          s,n=re.subn(r'<title>[^<]*</title>','<title>Tiny Track Rivals</title>',s,count=1); assert n==1
+          s=s.replace('?v=fix23a-lab','?v=fix23b-main1').replace('?v=fix23b-lab','?v=fix23b-main1')
+          p.write_text(s,encoding='utf-8')
+          p=root/'js/29-sofa-loop-track.js'; s=p.read_text(encoding='utf-8'); old='"availability":{"offline":false,"online":false}'; assert s.count(old)==1
+          s=s.replace(old,'"availability":{"offline":true,"online":false}'); p.write_text(s,encoding='utf-8')
+          p=root/'version.txt'; p.write_text(version+'\n',encoding='utf-8')
+          p=root/'manifest.webmanifest'; m=json.loads(p.read_text(encoding='utf-8')); m.update(name='Tiny Track Rivals',short_name='TTR',description='Arcade racing · 8 circuiti offline',start_url='./?build=fix23b-main1',version=version); p.write_text(json.dumps(m,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+          PYCODE
+          for f in _site/js/*.js; do node --check "$f"; done
+          cat > "$RUNNER_TEMP/sofa-selector-test.cjs" <<'JSCODE'
+          const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+          const base=path.resolve(process.argv[2]||'_site');
+          const read=n=>fs.readFileSync(path.join(base,n),'utf8');
+          const html=read('index.html'),legacy=read('js/06-game-legacy.js');
+          function extract(start,end){const a=legacy.indexOf(start),b=legacy.indexOf(end,a);assert(a>=0&&b>a);return legacy.slice(a,b);}
+          function setup(){
+           class El{constructor(){this.dataset={};this.children=[];this.classList={toggle(){},add(){}};this.disabled=false;this.hidden=true;this.textContent='';}replaceChildren(...a){this.children=a;}append(...a){this.children.push(...a);}setAttribute(){}removeAttribute(){}addEventListener(e,fn){this[e]=fn;}querySelectorAll(){return this.children;}querySelector(){return null;}getContext(){return {clearRect(){}};}focus(){}}
+           const ids=new Map(),$=id=>{if(!ids.has(id))ids.set(id,new El());return ids.get(id);};const calls=[];let track;
+           const stub=()=>({});const Sofa=require(path.join(base,'js/29b-sofa-loop-rules.js')).track;
+           const context=vm.createContext({console,window:{TTRModeTrial:{setTrack(id){track=id},menu(p,c,launch){launch()}}},document:{createElement:()=>new El()},$,Desk:stub(),Bath:stub(),Garage:stub(),GardenTrack:stub(),Market:stub(),Sofa,B:stub(),Base:stub(),TTRModeConfigs:{race:{},elimination:{}},TTRCloseRaceConfig(){},I18N:{getLang:()=> 'it',apply(){}},t:x=>x,SND:{sfx(){},unlock(){}},TTRDrawSelectedTrack(){},stopMenuMusic(){},openCircuitLoading:m=>calls.push([m,vm.runInContext('selectedTrackId',context)]),TTROpenRaceConfig:m=>calls.push([m,vm.runInContext('selectedTrackId',context)]),localStorage:{getItem:()=>null,setItem(){}},profiles:[{}],selectedCar:0,TTRLoadText:()=>[],TTRMinimapVisuals:{}});
+           vm.runInContext(extract('const TTRCircuitCatalog=','function TTRDrawSelectedTrack('),context);
+           vm.runInContext(extract('function TTROpenTrackSelect(','// v67:'),context);return {context,$,calls,Sofa};}
+          test('all 3 Sofa modules exist and load before the game engine with same cache version',()=>{let prev=-1,key;for(const n of ['29-sofa-loop-track','29b-sofa-loop-rules','29c-sofa-loop-visuals','06-game-legacy']){const f='js/'+n+'.js';assert(fs.existsSync(path.join(base,f)));const m=html.match(new RegExp('<script src="'+f.replace('.','\\.')+'\\?v=([^" ]+)"'));assert(m&&m.index>prev);prev=m.index;key??=m[1];assert.equal(m[1],key);}});
+          for(const mode of ['race','trial','career','elimination'])test(`Sofa Loop selectable and advances in ${mode}`,()=>{let {context,$,calls}=setup();vm.runInContext(`TTROpenTrackSelect('${mode}')`,context);let btn=$('trackSelectGrid').children.find(e=>e.dataset.track==='sofa-loop');assert(btn);assert.equal(btn.disabled,false);btn.click();assert.equal($('trackSelectNext').disabled,false);assert.equal(vm.runInContext('selectedTrackId',context),'sofa-loop');assert.equal($('trackSelectSubtitle').textContent.split(' · ').at(-1),'8 / 12');vm.runInContext('TTRAdvanceTrackSelect()',context);assert.deepEqual(calls,[[mode,'sofa-loop']]);});
+          test('only eight offline tracks enabled, Sofa remains excluded online',()=>{let {context,Sofa}=setup();assert.equal(Sofa.availability.offline,true);assert.equal(Sofa.availability.online,false);assert.equal(vm.runInContext(`TTRTrackAvailable(TTRCircuitCatalog.find(c=>c.id==='sofa-loop'),'online')`,context),false);assert.equal(vm.runInContext(`TTRCircuitCatalog.filter(c=>TTRTrackAvailable(c,'race')).length`,context),8);assert(!html.match(/<option value="sofa-loop"/));});
+          JSCODE
+          node "$RUNNER_TEMP/sofa-selector-test.cjs" _site
+          sha256sum --quiet -c "$RUNNER_TEMP/ttr-labs-before-main.sha256"
+          find _site/lab-online "$lab" -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-labs-after-main.sha256"
+          cmp "$RUNNER_TEMP/ttr-labs-before-main.sha256" "$RUNNER_TEMP/ttr-labs-after-main.sha256"
+          echo 'FIX23B MAIN pronta: 8 circuiti offline, Sofa Loop selezionabile.'
+
       - name: Definisci nome artefatto
         id: artifact
         run: echo "name=github-pages-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
+
       - name: Carica artefatto univoco
         uses: actions/upload-pages-artifact@v4
         with:
           path: _site
           name: ${{ steps.artifact.outputs.name }}
+
   deploy:
     needs: build
     runs-on: ubuntu-latest
@@ -425,6 +487,7 @@ jobs:
           done
           echo "::error::Artefatto non disponibile"
           exit 1
+
       - name: Pubblica
         id: deployment
         uses: actions/deploy-pages@v4
