@@ -1,5 +1,4 @@
-
-name: Pubblica FIX23B Sofa R2B MAIN + LAB
+name: Pubblica FIX23B MAIN + FIX31 ChemLab R1 LAB
 on:
   workflow_dispatch:
   push:
@@ -27,6 +26,13 @@ on:
       - 'market-r3b-fix4a-client-patch.zip'
       - 'r16d1-lab-client-patch.zip'
       - 'TTR-FIX23B-Sofa-R2B-client-LAB.zip'
+      - 'TTR-FIX25-client-LAB.zip'
+      - 'TTR-FIX26-client-LAB.zip'
+      - 'TTR-FIX27-Playroom-R1-client-LAB.zip'
+      - 'TTR-FIX28-Laundry-R1-client-LAB.zip'
+      - 'TTR-FIX29-Terrazza-R1-client-LAB.zip'
+      - 'TTR-FIX30-Lab-R1-client-LAB.zip'
+      - 'TTR-FIX31-ChemLab-R1-client-LAB.zip'
       - '.github/workflows/ttr-next-pages.yml'
 permissions:
   contents: read
@@ -72,7 +78,6 @@ jobs:
           unzip -tq r16b3-client-patch.zip
           unzip -oq r16b3-client-patch.zip -d _site
           test "$(cat _site/version.txt)" = 'R16B.3-cumulativa'
-
       - name: Applica patch retromarcia R16B.4
         shell: bash
         run: |
@@ -80,7 +85,6 @@ jobs:
           echo "dd585b2705b80f65a1e81971d96808dc45a01b3251a958f93ffe1e73bf47e6e7  r16b4-reverse-patch.py" | sha256sum -c -
           python3 r16b4-reverse-patch.py _site
           test "$(cat _site/version.txt)" = 'R16B.4-reverse1-cumulativa'
-
       - name: Applica e verifica R16B.5-circuit1
         shell: bash
         run: |
@@ -98,7 +102,6 @@ jobs:
           test -f _site/manifest.webmanifest
           test -f _site/assets/props-r10/atlas-camera-70.png
           test "$(find _site/assets/garage-r15k -name '*.webp' | wc -l)" -eq 20
-
       - name: Applica e verifica R16B.6-balance1
         shell: bash
         run: |
@@ -110,7 +113,6 @@ jobs:
           for f in _site/js/*.js; do node --check "$f"; done
           node --test _site/tests/r16b6-balance-test.cjs
           rm _site/tests/r16b6-balance-test.cjs
-
       - name: Applica e verifica ELIM1
         shell: bash
         run: |
@@ -122,7 +124,6 @@ jobs:
           for f in _site/js/*.js; do node --check "$f"; done
           node --test _site/tests/r16b6-elim1-test.cjs
           rm _site/tests/r16b6-elim1-test.cjs
-
       - name: Applica e verifica ELIM2
         shell: bash
         run: |
@@ -134,7 +135,6 @@ jobs:
           for f in _site/js/*.js; do node --check "$f"; done
           node --test _site/tests/r16b6-elim2-test.cjs
           rm _site/tests/r16b6-elim2-test.cjs
-
       - name: Integra FIX20 - Circuit Refinement
         shell: bash
         run: |
@@ -148,7 +148,6 @@ jobs:
           rm _site/tests/garden-main-test.cjs _site/tests/racing-intelligence-test.cjs _site/tests/circuit-refinement-test.cjs
           test ! -e _site/lab-giardino
           test -f _site/index.html
-
       - name: Crea laboratorio R16C.4 senza modificare FIX20
         shell: bash
         env:
@@ -182,7 +181,6 @@ jobs:
           node --check "$RUNNER_TEMP/ttr-online-lab/js/r16c-host-config.js"
           mv "$RUNNER_TEMP/ttr-online-lab" _site/lab-online
           test "$(cat _site/version.txt)" = 'R16B.7-garden1-FIX20-cumulativa'
-
       - name: Applica FIX22 solo al client principale
         shell: bash
         run: |
@@ -203,7 +201,6 @@ jobs:
           cmp "$RUNNER_TEMP/ttr-lab-before.sha256" "$RUNNER_TEMP/ttr-lab-after.sha256"
           cmp _site/js/27c-garden-engine-adapter.js _site/lab-online/js/27c-garden-engine-adapter.js
           test -f _site/index.html
-
       - name: Integra Market Rush R3B solo nel laboratorio
         shell: bash
         run: |
@@ -221,7 +218,6 @@ jobs:
           sha256sum --quiet -c "$RUNNER_TEMP/ttr-public-before-market.sha256"
           find _site -path _site/lab-online -prune -o -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-public-after-market.sha256"
           cmp "$RUNNER_TEMP/ttr-public-before-market.sha256" "$RUNNER_TEMP/ttr-public-after-market.sha256"
-
       - name: Sblocca Market Rush nel client principale FIX1
         shell: bash
         run: |
@@ -363,7 +359,7 @@ jobs:
           c61acb36f638ebc8af37998daa14326c6cb7f2786fbbfe5c0ec678ba9b8170a0  js/16b-desk-drift-rules.js
           713beeba68e2f09cc6ac110227bf3f67f71d94c6c9f276bc25efba803b566bb5  js/19-environment-events.js
           77be443b339fa3d384e31df55c444a421b22052de9dce49b344a76f642c0ab54  js/28-market-rush.js
-          eee92adec57ea0dec7a34c340a0bb907a742d9d566534453c55b619e9e65c6cec  tests/market-fix4-test.cjs
+          eee92adec57ea0dec7a34c340a0bb907a7429d566534453c55b619e9e65c6cec  tests/market-fix4-test.cjs
           68ddc82fc01d6b5b2ad4d41816bb5dd3f8437a9c05816144c72b7871a7c05a3f  version.txt
           HASHES
           )
@@ -403,9 +399,11 @@ jobs:
           set -euo pipefail
           patch=TTR-FIX23B-Sofa-R2B-client-LAB.zip
           lab=_site/lab-fix23b
+          # The preceding lab step validated the exact source archive and all base hashes.
           test "$(cat _site/version.txt)" = 'R16B.7-market-R3B-FIX4A'
           test "$(cat "$lab/version.txt")" = 'R16B.7-FIX23B-SOFA-R2B-LAB'
           find _site/lab-online "$lab" -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-labs-before-main.sha256"
+          # Copy only the production files from the verified patch. Do not copy lab-specific HTML or manifest.
           unzip -oq "$patch" -d _site -x 'tests/*'
           python3 - <<'PYCODE'
           import json,re
@@ -447,16 +445,305 @@ jobs:
           cmp "$RUNNER_TEMP/ttr-labs-before-main.sha256" "$RUNNER_TEMP/ttr-labs-after-main.sha256"
           echo 'FIX23B MAIN pronta: 8 circuiti offline, Sofa Loop selezionabile.'
 
+      - name: Prepara e verifica FIX25 LAB (senza cambiare MAIN o online)
+        if: ${{ hashFiles('TTR-FIX25-client-LAB.zip') != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch=TTR-FIX25-client-LAB.zip
+          lab=_site/lab-fix25
+          test "$(cat _site/version.txt)" = 'R16B.7-FIX23B-SOFA-R2B-MAIN'
+          test "$(cat _site/lab-fix23b/version.txt)" = 'R16B.7-FIX23B-SOFA-R2B-LAB'
+          echo '9f43572cd4a1d6c8590e8bc98f08242ffadf813f5b51887a1a812a2d39858f2a  TTR-FIX25-client-LAB.zip' | sha256sum -c -
+          unzip -tq "$patch"
+          find _site -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-before-fix25.sha256"
+          mkdir -p "$lab"
+          cp -a _site/lab-fix23b/. "$lab/"
+          unzip -oq "$patch" -d "$lab"
+          python3 - "$lab" <<'PYCODE'
+          import json,re,sys
+          from pathlib import Path
+          root=Path(sys.argv[1]); version='R16B.7-FIX25-LAB'
+          p=root/'index.html'; s=p.read_text(encoding='utf-8')
+          assert s.count('TTR_FIX23B_LAB::')==1
+          s=s.replace('TTR_FIX23B_LAB::','TTR_FIX25_LAB::')
+          s,n=re.subn(r'<title>[^<]*</title>','<title>Tiny Track Rivals - FIX25 LAB</title>',s,count=1); assert n==1
+          s,n=re.subn(r'(<meta name="ttr-build" content=")[^"]+(")',lambda m:m.group(1)+version+m.group(2),s,count=1); assert n==1
+          for file in ('05-audio','06-game-legacy','10b-mode-trial','19-environment-events','29-sofa-loop-track','29b-sofa-loop-rules','29c-sofa-loop-visuals'):
+              s,n=re.subn(r'(src="js/'+re.escape(file)+r'\.js)\?v=[^"]+"',lambda m:m.group(1)+'?v=fix25-lab1"',s,count=1); assert n==1,file
+          assert 'Content-Security-Policy' in s and '<button disabled title="Online non disponibile' in s
+          p.write_text(s,encoding='utf-8')
+          p=root/'manifest.webmanifest'; m=json.loads(p.read_text(encoding='utf-8'));m.update(name='Tiny Track Rivals FIX25 LAB',short_name='TTR FIX25',description='8 circuiti offline - laboratorio FIX25',start_url='./?build=fix25-lab1',scope='./',id='./',version=version);p.write_text(json.dumps(m,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+          (root/'version.txt').write_text(version+'\n',encoding='utf-8')
+          PYCODE
+          for f in "$lab"/js/*.js; do node --check "$f"; done
+          node --test "$lab/tests/fix24.test.cjs" "$lab/tests/sofa-cpu-fix23b.test.cjs" "$lab/tests/fix25.test.cjs"
+          node "$RUNNER_TEMP/sofa-selector-test.cjs" "$lab"
+          rm -rf "$lab/tests"
+          sha256sum --quiet -c "$RUNNER_TEMP/ttr-before-fix25.sha256"
+          find _site -path "$lab" -prune -o -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-after-fix25.sha256"
+          cmp "$RUNNER_TEMP/ttr-before-fix25.sha256" "$RUNNER_TEMP/ttr-after-fix25.sha256"
+          echo 'FIX25 LAB pronta: /lab-fix25/; MAIN e LAB precedenti invariati.'
+
+      - name: Prepara e verifica FIX26 LAB (senza cambiare MAIN o online)
+        if: ${{ hashFiles('TTR-FIX26-client-LAB.zip') != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch=TTR-FIX26-client-LAB.zip
+          lab=_site/lab-fix26
+          test "$(cat _site/version.txt)" = 'R16B.7-FIX23B-SOFA-R2B-MAIN'
+          test "$(cat _site/lab-fix23b/version.txt)" = 'R16B.7-FIX23B-SOFA-R2B-LAB'
+          echo 'b2ab38160f815651010248f5bb64061a2e94da5204b46efab98c0a35ee1ddf50  TTR-FIX26-client-LAB.zip' | sha256sum -c -
+          unzip -tq "$patch"
+          find _site -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-before-fix26.sha256"
+          mkdir -p "$lab"
+          cp -a _site/lab-fix23b/. "$lab/"
+          unzip -oq "$patch" -d "$lab"
+          python3 - "$lab" <<'PYCODE'
+          import json,re,sys
+          from pathlib import Path
+          root=Path(sys.argv[1]); version='R16B.7-FIX26-LAB'
+          p=root/'index.html'; s=p.read_text(encoding='utf-8')
+          assert s.count('TTR_FIX23B_LAB::')==1
+          s=s.replace('TTR_FIX23B_LAB::','TTR_FIX26_LAB::')
+          s,n=re.subn(r'<title>[^<]*</title>','<title>Tiny Track Rivals - FIX26 LAB</title>',s,count=1); assert n==1
+          s,n=re.subn(r'(<meta name="ttr-build" content=")[^"]+(")',lambda m:m.group(1)+version+m.group(2),s,count=1); assert n==1
+          for file in ('05-audio','06-game-legacy','07c-race-driver-logic','08a-race-progress-logic','09a-race-cpu-logic','10b-mode-trial','19-environment-events','29-sofa-loop-track','29b-sofa-loop-rules','29c-sofa-loop-visuals'):
+              s,n=re.subn(r'(src="js/'+re.escape(file)+r'\.js)\?v=[^"]+"',lambda m:m.group(1)+'?v=fix26-lab1"',s,count=1); assert n==1,file
+          legacy=re.search(r'<script src="js/06-game-legacy\.js\?v=[^"]+"></script>',s); assert legacy
+          mods=''.join('<script src="js/'+f+'.js?v=fix26-lab1"></script>' for f in ('30-season-tracks','30b-season-rules','30c-season-visuals'))
+          s=s[:legacy.start()]+mods+s[legacy.start():]
+          assert 'Content-Security-Policy' in s and '<button disabled title="Online non disponibile' in s
+          p.write_text(s,encoding='utf-8')
+          p=root/'manifest.webmanifest'; m=json.loads(p.read_text(encoding='utf-8'));m.update(name='Tiny Track Rivals FIX26 LAB',short_name='TTR FIX26',description='12 circuiti offline - laboratorio FIX26',start_url='./?build=fix26-lab1',scope='./',id='./',version=version);p.write_text(json.dumps(m,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+          (root/'version.txt').write_text(version+'\n',encoding='utf-8')
+          PYCODE
+          for f in "$lab"/js/*.js; do node --check "$f"; done
+          node --test "$lab/tests/fix24.test.cjs" "$lab/tests/sofa-cpu-fix23b.test.cjs" "$lab/tests/fix25.test.cjs" "$lab/tests/fix26.test.cjs" "$lab/tests/fix26-selector.cjs"
+          rm -rf "$lab/tests"
+          sha256sum --quiet -c "$RUNNER_TEMP/ttr-before-fix26.sha256"
+          find _site -path "$lab" -prune -o -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-after-fix26.sha256"
+          cmp "$RUNNER_TEMP/ttr-before-fix26.sha256" "$RUNNER_TEMP/ttr-after-fix26.sha256"
+          echo 'FIX26 LAB pronta: /lab-fix26/; MAIN e LAB precedenti invariati.'
+
+      - name: Prepara e verifica FIX27-Playroom-R1 LAB (senza cambiare MAIN o online)
+        if: ${{ hashFiles('TTR-FIX27-Playroom-R1-client-LAB.zip') != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch=TTR-FIX27-Playroom-R1-client-LAB.zip
+          lab=_site/lab-fix27-playroom
+          test "$(cat _site/version.txt)" = 'R16B.7-FIX23B-SOFA-R2B-MAIN'
+          test "$(cat _site/lab-fix23b/version.txt)" = 'R16B.7-FIX23B-SOFA-R2B-LAB'
+          echo 'd048662365e02d04ddf3f9f26007b6b732af50f8d67b9e7d5fd414ea4c076ffc  TTR-FIX27-Playroom-R1-client-LAB.zip' | sha256sum -c -
+          unzip -tq "$patch"
+          find _site -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-before-fix27-playroom.sha256"
+          mkdir -p "$lab"
+          cp -a _site/lab-fix23b/. "$lab/"
+          unzip -oq "$patch" -d "$lab"
+          python3 - "$lab" <<'PYCODE'
+          import json,re,sys
+          from pathlib import Path
+          root=Path(sys.argv[1]); version='R16B.7-FIX27-Playroom-R1-LAB'
+          p=root/'index.html'; s=p.read_text(encoding='utf-8')
+          assert s.count('TTR_FIX23B_LAB::')==1
+          s=s.replace('TTR_FIX23B_LAB::','TTR_FIX27_PLAYROOM_LAB::')
+          s,n=re.subn(r'<title>[^<]*</title>','<title>Tiny Track Rivals - FIX27-Playroom-R1 LAB</title>',s,count=1); assert n==1
+          s,n=re.subn(r'(<meta name="ttr-build" content=")[^"]+(")',lambda m:m.group(1)+version+m.group(2),s,count=1); assert n==1
+          for file in ('05-audio','06-game-legacy','07c-race-driver-logic','08a-race-progress-logic','09a-race-cpu-logic','09d-race-collision-logic','10b-mode-trial','19-environment-events','29-sofa-loop-track','29b-sofa-loop-rules','29c-sofa-loop-visuals'):
+              s,n=re.subn(r'(src="js/'+re.escape(file)+r'\.js)\?v=[^"]+"',lambda m:m.group(1)+'?v=fix27-playroom-lab1"',s,count=1); assert n==1,file
+          legacy=re.search(r'<script src="js/06-game-legacy\.js\?v=[^"]+"></script>',s); assert legacy
+          mods=''.join('<script src="js/'+f+'.js?v=fix27-playroom-lab1"></script>' for f in ('30-season-tracks','30b-season-rules','30c-season-visuals'))
+          s=s[:legacy.start()]+mods+s[legacy.start():]
+          assert 'Content-Security-Policy' in s and '<button disabled title="Online non disponibile' in s
+          p.write_text(s,encoding='utf-8')
+          p=root/'manifest.webmanifest'; m=json.loads(p.read_text(encoding='utf-8'));m.update(name='Tiny Track Rivals FIX27-Playroom-R1 LAB',short_name='TTR FIX27-Playroom-R1',description='12 circuiti offline - laboratorio FIX27-Playroom-R1',start_url='./?build=fix27-playroom-lab1',scope='./',id='./',version=version);p.write_text(json.dumps(m,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+          (root/'version.txt').write_text(version+'\n',encoding='utf-8')
+          PYCODE
+          for f in "$lab"/js/*.js; do node --check "$f"; done
+          node --test "$lab/tests/fix24.test.cjs" "$lab/tests/sofa-cpu-fix23b.test.cjs" "$lab/tests/fix25.test.cjs" "$lab/tests/fix26.test.cjs" "$lab/tests/fix26-selector.cjs" "$lab/tests/playroom-r1.test.cjs"
+          rm -rf "$lab/tests"
+          sha256sum --quiet -c "$RUNNER_TEMP/ttr-before-fix27-playroom.sha256"
+          find _site -path "$lab" -prune -o -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-after-fix27-playroom.sha256"
+          cmp "$RUNNER_TEMP/ttr-before-fix27-playroom.sha256" "$RUNNER_TEMP/ttr-after-fix27-playroom.sha256"
+          echo 'FIX27-Playroom-R1 LAB pronta: /lab-fix27-playroom/; MAIN e LAB precedenti invariati.'
+
+      - name: Prepara e verifica FIX28-Laundry-R1 LAB (senza cambiare MAIN o online)
+        if: ${{ hashFiles('TTR-FIX28-Laundry-R1-client-LAB.zip') != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch=TTR-FIX28-Laundry-R1-client-LAB.zip
+          lab=_site/lab-fix28-laundry
+          test "$(cat _site/version.txt)" = 'R16B.7-FIX23B-SOFA-R2B-MAIN'
+          test "$(cat _site/lab-fix23b/version.txt)" = 'R16B.7-FIX23B-SOFA-R2B-LAB'
+          echo '7962eeb8152e48ac3fa0a397719762310afd13a9d6708825856c2a8510b1e5bc  TTR-FIX28-Laundry-R1-client-LAB.zip' | sha256sum -c -
+          unzip -tq "$patch"
+          find _site -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-before-fix28-laundry.sha256"
+          mkdir -p "$lab"
+          cp -a _site/lab-fix23b/. "$lab/"
+          unzip -oq "$patch" -d "$lab"
+          python3 - "$lab" <<'PYCODE'
+          import json,re,sys
+          from pathlib import Path
+          root=Path(sys.argv[1]); version='R16B.7-FIX28-Laundry-R1-LAB'
+          p=root/'index.html'; s=p.read_text(encoding='utf-8')
+          assert s.count('TTR_FIX23B_LAB::')==1
+          s=s.replace('TTR_FIX23B_LAB::','TTR_FIX28_LAUNDRY_LAB::')
+          s,n=re.subn(r'<title>[^<]*</title>','<title>Tiny Track Rivals - FIX28-Laundry-R1 LAB</title>',s,count=1); assert n==1
+          s,n=re.subn(r'(<meta name="ttr-build" content=")[^"]+(")',lambda m:m.group(1)+version+m.group(2),s,count=1); assert n==1
+          for file in ('05-audio','06-game-legacy','07c-race-driver-logic','08a-race-progress-logic','09a-race-cpu-logic','09d-race-collision-logic','10b-mode-trial','19-environment-events','29-sofa-loop-track','29b-sofa-loop-rules','29c-sofa-loop-visuals'):
+              s,n=re.subn(r'(src="js/'+re.escape(file)+r'\.js)\?v=[^"]+"',lambda m:m.group(1)+'?v=fix28-laundry-lab1"',s,count=1); assert n==1,file
+          legacy=re.search(r'<script src="js/06-game-legacy\.js\?v=[^"]+"></script>',s); assert legacy
+          mods=''.join('<script src="js/'+f+'.js?v=fix28-laundry-lab1"></script>' for f in ('30-season-tracks','30b-season-rules','30c-season-visuals'))
+          s=s[:legacy.start()]+mods+s[legacy.start():]
+          assert 'Content-Security-Policy' in s and '<button disabled title="Online non disponibile' in s
+          p.write_text(s,encoding='utf-8')
+          p=root/'manifest.webmanifest'; m=json.loads(p.read_text(encoding='utf-8'));m.update(name='Tiny Track Rivals FIX28-Laundry-R1 LAB',short_name='TTR FIX28-Laundry-R1',description='12 circuiti offline - laboratorio FIX28-Laundry-R1',start_url='./?build=fix28-laundry-lab1',scope='./',id='./',version=version);p.write_text(json.dumps(m,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+          (root/'version.txt').write_text(version+'\n',encoding='utf-8')
+          PYCODE
+          for f in "$lab"/js/*.js; do node --check "$f"; done
+          node --test "$lab/tests/fix24.test.cjs" "$lab/tests/sofa-cpu-fix23b.test.cjs" "$lab/tests/fix25.test.cjs" "$lab/tests/fix26.test.cjs" "$lab/tests/fix26-selector.cjs" "$lab/tests/playroom-r1.test.cjs" "$lab/tests/laundry-r1.test.cjs"
+          rm -rf "$lab/tests"
+          sha256sum --quiet -c "$RUNNER_TEMP/ttr-before-fix28-laundry.sha256"
+          find _site -path "$lab" -prune -o -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-after-fix28-laundry.sha256"
+          cmp "$RUNNER_TEMP/ttr-before-fix28-laundry.sha256" "$RUNNER_TEMP/ttr-after-fix28-laundry.sha256"
+          echo 'FIX28-Laundry-R1 LAB pronta: /lab-fix28-laundry/; MAIN e LAB precedenti invariati.'
+
+      - name: Prepara e verifica FIX29-Terrazza-R1 LAB (senza cambiare MAIN o online)
+        if: ${{ hashFiles('TTR-FIX29-Terrazza-R1-client-LAB.zip') != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch=TTR-FIX29-Terrazza-R1-client-LAB.zip
+          lab=_site/lab-fix29-terrazza
+          test "$(cat _site/version.txt)" = 'R16B.7-FIX23B-SOFA-R2B-MAIN'
+          test "$(cat _site/lab-fix23b/version.txt)" = 'R16B.7-FIX23B-SOFA-R2B-LAB'
+          echo '9aacb13e0fbe85fdc40c6ca8a724b524395ed10a2debae3e0402031b097c8e35  TTR-FIX29-Terrazza-R1-client-LAB.zip' | sha256sum -c -
+          unzip -tq "$patch"
+          find _site -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-before-fix29-terrazza.sha256"
+          mkdir -p "$lab"
+          cp -a _site/lab-fix23b/. "$lab/"
+          unzip -oq "$patch" -d "$lab"
+          python3 - "$lab" <<'PYCODE'
+          import json,re,sys
+          from pathlib import Path
+          root=Path(sys.argv[1]); version='R16B.7-FIX29-Terrazza-R1-LAB'
+          p=root/'index.html'; s=p.read_text(encoding='utf-8')
+          assert s.count('TTR_FIX23B_LAB::')==1
+          s=s.replace('TTR_FIX23B_LAB::','TTR_FIX29_TERRAZZA_LAB::')
+          s,n=re.subn(r'<title>[^<]*</title>','<title>Tiny Track Rivals - FIX29-Terrazza-R1 LAB</title>',s,count=1); assert n==1
+          s,n=re.subn(r'(<meta name="ttr-build" content=")[^"]+(")',lambda m:m.group(1)+version+m.group(2),s,count=1); assert n==1
+          for file in ('05-audio','06-game-legacy','07c-race-driver-logic','08a-race-progress-logic','09a-race-cpu-logic','09d-race-collision-logic','10b-mode-trial','19-environment-events','29-sofa-loop-track','29b-sofa-loop-rules','29c-sofa-loop-visuals'):
+              s,n=re.subn(r'(src="js/'+re.escape(file)+r'\.js)\?v=[^"]+"',lambda m:m.group(1)+'?v=fix29-terrazza-lab1"',s,count=1); assert n==1,file
+          legacy=re.search(r'<script src="js/06-game-legacy\.js\?v=[^"]+"></script>',s); assert legacy
+          mods=''.join('<script src="js/'+f+'.js?v=fix29-terrazza-lab1"></script>' for f in ('30-season-tracks','30b-season-rules','30c-season-visuals'))
+          s=s[:legacy.start()]+mods+s[legacy.start():]
+          assert 'Content-Security-Policy' in s and '<button disabled title="Online non disponibile' in s
+          p.write_text(s,encoding='utf-8')
+          p=root/'manifest.webmanifest'; m=json.loads(p.read_text(encoding='utf-8'));m.update(name='Tiny Track Rivals FIX29-Terrazza-R1 LAB',short_name='TTR FIX29-Terrazza-R1',description='12 circuiti offline - laboratorio FIX29-Terrazza-R1',start_url='./?build=fix29-terrazza-lab1',scope='./',id='./',version=version);p.write_text(json.dumps(m,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+          (root/'version.txt').write_text(version+'\n',encoding='utf-8')
+          PYCODE
+          for f in "$lab"/js/*.js; do node --check "$f"; done
+          node --test "$lab/tests/fix24.test.cjs" "$lab/tests/sofa-cpu-fix23b.test.cjs" "$lab/tests/fix25.test.cjs" "$lab/tests/fix26.test.cjs" "$lab/tests/fix26-selector.cjs" "$lab/tests/playroom-r1.test.cjs" "$lab/tests/laundry-r1.test.cjs" "$lab/tests/terrace-r1.test.cjs"
+          rm -rf "$lab/tests"
+          sha256sum --quiet -c "$RUNNER_TEMP/ttr-before-fix29-terrazza.sha256"
+          find _site -path "$lab" -prune -o -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-after-fix29-terrazza.sha256"
+          cmp "$RUNNER_TEMP/ttr-before-fix29-terrazza.sha256" "$RUNNER_TEMP/ttr-after-fix29-terrazza.sha256"
+          echo 'FIX29-Terrazza-R1 LAB pronta: /lab-fix29-terrazza/; MAIN e LAB precedenti invariati.'
+
+      - name: Prepara e verifica FIX30-Lab-R1 LAB (senza cambiare MAIN o online)
+        if: ${{ hashFiles('TTR-FIX30-Lab-R1-client-LAB.zip') != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch=TTR-FIX30-Lab-R1-client-LAB.zip
+          lab=_site/lab-fix30-lab
+          test "$(cat _site/version.txt)" = 'R16B.7-FIX23B-SOFA-R2B-MAIN'
+          test "$(cat _site/lab-fix23b/version.txt)" = 'R16B.7-FIX23B-SOFA-R2B-LAB'
+          echo '236a43c8cdfa106ec4e6e3a0dbc7bdfc8827664456878e560d63d03b6165003f  TTR-FIX30-Lab-R1-client-LAB.zip' | sha256sum -c -
+          unzip -tq "$patch"
+          find _site -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-before-fix30-lab.sha256"
+          mkdir -p "$lab"
+          cp -a _site/lab-fix23b/. "$lab/"
+          unzip -oq "$patch" -d "$lab"
+          python3 - "$lab" <<'PYCODE'
+          import json,re,sys
+          from pathlib import Path
+          root=Path(sys.argv[1]); version='R16B.7-FIX30-Lab-R1-LAB'
+          p=root/'index.html'; s=p.read_text(encoding='utf-8')
+          assert s.count('TTR_FIX23B_LAB::')==1
+          s=s.replace('TTR_FIX23B_LAB::','TTR_FIX30_LAB_R1::')
+          s,n=re.subn(r'<title>[^<]*</title>','<title>Tiny Track Rivals - FIX30-Lab-R1 LAB</title>',s,count=1); assert n==1
+          s,n=re.subn(r'(<meta name="ttr-build" content=")[^"]+(")',lambda m:m.group(1)+version+m.group(2),s,count=1); assert n==1
+          for file in ('05-audio','06-game-legacy','07c-race-driver-logic','08a-race-progress-logic','09a-race-cpu-logic','09d-race-collision-logic','10b-mode-trial','19-environment-events','29-sofa-loop-track','29b-sofa-loop-rules','29c-sofa-loop-visuals'):
+              s,n=re.subn(r'(src="js/'+re.escape(file)+r'\.js)\?v=[^"]+"',lambda m:m.group(1)+'?v=fix30-lab-lab1"',s,count=1); assert n==1,file
+          legacy=re.search(r'<script src="js/06-game-legacy\.js\?v=[^"]+"></script>',s); assert legacy
+          mods=''.join('<script src="js/'+f+'.js?v=fix30-lab-lab1"></script>' for f in ('30-season-tracks','30b-season-rules','30c-season-visuals'))
+          s=s[:legacy.start()]+mods+s[legacy.start():]
+          assert 'Content-Security-Policy' in s and '<button disabled title="Online non disponibile' in s
+          p.write_text(s,encoding='utf-8')
+          p=root/'manifest.webmanifest'; m=json.loads(p.read_text(encoding='utf-8'));m.update(name='Tiny Track Rivals FIX30-Lab-R1 LAB',short_name='TTR FIX30-Lab-R1',description='12 circuiti offline - laboratorio FIX30-Lab-R1',start_url='./?build=fix30-lab-lab1',scope='./',id='./',version=version);p.write_text(json.dumps(m,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+          (root/'version.txt').write_text(version+'\n',encoding='utf-8')
+          PYCODE
+          for f in "$lab"/js/*.js; do node --check "$f"; done
+          node --test "$lab/tests/fix24.test.cjs" "$lab/tests/sofa-cpu-fix23b.test.cjs" "$lab/tests/fix25.test.cjs" "$lab/tests/fix26.test.cjs" "$lab/tests/fix26-selector.cjs" "$lab/tests/playroom-r1.test.cjs" "$lab/tests/laundry-r1.test.cjs" "$lab/tests/terrace-r1.test.cjs" "$lab/tests/lab-r1.test.cjs"
+          rm -rf "$lab/tests"
+          sha256sum --quiet -c "$RUNNER_TEMP/ttr-before-fix30-lab.sha256"
+          find _site -path "$lab" -prune -o -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-after-fix30-lab.sha256"
+          cmp "$RUNNER_TEMP/ttr-before-fix30-lab.sha256" "$RUNNER_TEMP/ttr-after-fix30-lab.sha256"
+          echo 'FIX30-Lab-R1 LAB pronta: /lab-fix30-lab/; MAIN e LAB precedenti invariati.'
+
+      - name: Prepara e verifica FIX31-ChemLab-R1 LAB (senza cambiare MAIN o online)
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch=TTR-FIX31-ChemLab-R1-client-LAB.zip
+          lab=_site/lab-fix31-chem
+          test "$(cat _site/version.txt)" = 'R16B.7-FIX23B-SOFA-R2B-MAIN'
+          test "$(cat _site/lab-fix23b/version.txt)" = 'R16B.7-FIX23B-SOFA-R2B-LAB'
+          echo '83c4ff3a086808eb2db3385424e3fd8d9e5e7ad5c06e0df70b852d4232367edd  TTR-FIX31-ChemLab-R1-client-LAB.zip' | sha256sum -c -
+          unzip -tq "$patch"
+          find _site -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-before-fix31-chem.sha256"
+          mkdir -p "$lab"
+          cp -a _site/lab-fix23b/. "$lab/"
+          unzip -oq "$patch" -d "$lab"
+          python3 - "$lab" <<'PYCODE'
+          import json,re,sys
+          from pathlib import Path
+          root=Path(sys.argv[1]); version='R16B.7-FIX31-ChemLab-R1-LAB'
+          p=root/'index.html'; s=p.read_text(encoding='utf-8')
+          assert s.count('TTR_FIX23B_LAB::')==1
+          s=s.replace('TTR_FIX23B_LAB::','TTR_FIX31_CHEMLAB_R1::')
+          s,n=re.subn(r'<title>[^<]*</title>','<title>Tiny Track Rivals - FIX31-ChemLab-R1 LAB</title>',s,count=1); assert n==1
+          s,n=re.subn(r'(<meta name="ttr-build" content=")[^"]+(")',lambda m:m.group(1)+version+m.group(2),s,count=1); assert n==1
+          for file in ('05-audio','06-game-legacy','07c-race-driver-logic','08a-race-progress-logic','09a-race-cpu-logic','09d-race-collision-logic','10b-mode-trial','19-environment-events','29-sofa-loop-track','29b-sofa-loop-rules','29c-sofa-loop-visuals'):
+              s,n=re.subn(r'(src="js/'+re.escape(file)+r'\.js)\?v=[^"]+"',lambda m:m.group(1)+'?v=fix31-chem-lab1"',s,count=1); assert n==1,file
+          legacy=re.search(r'<script src="js/06-game-legacy\.js\?v=[^"]+"></script>',s); assert legacy
+          mods=''.join('<script src="js/'+f+'.js?v=fix31-chem-lab1"></script>' for f in ('30-season-tracks','30b-season-rules','30c-season-visuals'))
+          s=s[:legacy.start()]+mods+s[legacy.start():]
+          assert 'Content-Security-Policy' in s and '<button disabled title="Online non disponibile' in s
+          p.write_text(s,encoding='utf-8')
+          p=root/'manifest.webmanifest'; m=json.loads(p.read_text(encoding='utf-8'));m.update(name='Tiny Track Rivals FIX31-ChemLab-R1 LAB',short_name='TTR FIX31-ChemLab-R1',description='12 circuiti offline - laboratorio FIX31-ChemLab-R1',start_url='./?build=fix31-chem-lab1',scope='./',id='./',version=version);p.write_text(json.dumps(m,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+          (root/'version.txt').write_text(version+'\n',encoding='utf-8')
+          PYCODE
+          for f in "$lab"/js/*.js; do node --check "$f"; done
+          node --test "$lab/tests/fix24.test.cjs" "$lab/tests/sofa-cpu-fix23b.test.cjs" "$lab/tests/fix25.test.cjs" "$lab/tests/fix26.test.cjs" "$lab/tests/fix26-selector.cjs" "$lab/tests/playroom-r1.test.cjs" "$lab/tests/laundry-r1.test.cjs" "$lab/tests/terrace-r1.test.cjs" "$lab/tests/chem-r1.test.cjs"
+          rm -rf "$lab/tests"
+          sha256sum --quiet -c "$RUNNER_TEMP/ttr-before-fix31-chem.sha256"
+          find _site -path "$lab" -prune -o -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-after-fix31-chem.sha256"
+          cmp "$RUNNER_TEMP/ttr-before-fix31-chem.sha256" "$RUNNER_TEMP/ttr-after-fix31-chem.sha256"
+          echo 'FIX31-ChemLab-R1 LAB pronta: /lab-fix31-chem/; MAIN e LAB precedenti invariati.'
+
       - name: Definisci nome artefatto
         id: artifact
         run: echo "name=github-pages-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
-
       - name: Carica artefatto univoco
         uses: actions/upload-pages-artifact@v4
         with:
           path: _site
           name: ${{ steps.artifact.outputs.name }}
-
   deploy:
     needs: build
     runs-on: ubuntu-latest
@@ -487,7 +774,6 @@ jobs:
           done
           echo "::error::Artefatto non disponibile"
           exit 1
-
       - name: Pubblica
         id: deployment
         uses: actions/deploy-pages@v4
