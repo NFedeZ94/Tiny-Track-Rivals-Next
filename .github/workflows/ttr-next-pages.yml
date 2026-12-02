@@ -1,33 +1,8 @@
-name: Pubblica FIX31 MAIN - 12 circuiti senza copie offline
+name: Pubblica FIX32I MAIN - Sofa e Playroom
 on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths:
-      - 'r15h-site.part-*'
-      - 'r15h-site.sha256'
-      - 'r15i-patch.zip'
-      - 'r15j-patch.zip'
-      - 'r15k-patch.zip'
-      - 'r15l-patch.zip'
-      - 'r16b3-client-patch.zip'
-      - 'r16b4-reverse-patch.py'
-      - 'r16b5-client-patch.zip'
-      - 'r16b6-client-patch.zip'
-      - 'r16b6-elim1-client-patch.zip'
-      - 'r16b6-elim2-client-patch.zip'
-      - 'r16b7-garden1-fix20-client-patch.zip'
-      - 'r16c4-client-patch.zip'
-      - 'r16b7-garden1-fix22-client-patch.zip'
-      - 'market-r3b-client-patch.zip'
-      - 'market-r3b-fix1-main-patch.zip'
-      - 'market-r3b-fix2a-client-patch.zip'
-      - 'market-r3b-fix3-client-patch.zip'
-      - 'market-r3b-fix4a-client-patch.zip'
-      - 'r16d1-lab-client-patch.zip'
-      - 'TTR-FIX23B-Sofa-R2B-client-LAB.zip'
-      - 'TTR-FIX31-ChemLab-R1-client-LAB.zip'
-      - '.github/workflows/ttr-next-pages.yml'
 permissions:
   contents: read
   actions: read
@@ -497,6 +472,42 @@ jobs:
           cmp "$RUNNER_TEMP/ttr-online-before-fix31-main.sha256" "$RUNNER_TEMP/ttr-online-after-fix31-main.sha256"
           test "$(cat _site/version.txt)" = 'R16B.7-FIX31-ChemLab-R1-MAIN'
           echo 'MAIN: 12 circuiti offline selezionabili; nessuna copia offline pubblicata; lab-online invariato.'
+
+      - name: FIX32I MAIN - correzioni Sofa e Playroom
+        shell: bash
+        run: |
+          set -euo pipefail
+          patch=TTR-FIX32I-Sofa-Playroom-MAIN.zip
+          test "$(cat _site/version.txt)" = 'R16B.7-FIX31-ChemLab-R1-MAIN'
+          echo 'c4f35508fd3060c32e59750f80de196e14f63a036ed7626f1cf8e0a023270d06  TTR-FIX32I-Sofa-Playroom-MAIN.zip' | sha256sum -c -
+          unzip -tq "$patch"
+          find _site/lab-online -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-online-before-fix32i.sha256"
+          unzip -oq "$patch" -d _site
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          import json,re,zipfile
+          root=Path('_site'); old='R16B.7-FIX31-ChemLab-R1-MAIN'; version='R16B.7-FIX32I-Sofa-Playroom-MAIN'; cache='fix32i-main1'
+          p=root/'index.html'; s=p.read_text(encoding='utf-8'); assert s.count('TTR_NEXT_R15H::')==1
+          assert old in s
+          s=s.replace(old,version).replace('fix31-main1',cache)
+          assert version in s
+          p.write_text(s,encoding='utf-8')
+          p=root/'js/06-game-legacy.js'; s=p.read_text(encoding='utf-8')
+          s=s.replace("dataset.ttrJsBuild='R16B.7-market-R3B-FIX4A-camera70'", "dataset.ttrJsBuild='"+version+"-camera70'")
+          s=s.replace("buildLabel.textContent='R16B.7-market-R3B-FIX4A · CAMERA 70°'", "buildLabel.textContent='"+version+" · CAMERA 70°'")
+          assert version+'-camera70' in s and version+' · CAMERA 70°' in s
+          p.write_text(s,encoding='utf-8')
+          p=root/'manifest.webmanifest'; m=json.loads(p.read_text(encoding='utf-8')); m.update(version=version,start_url='./?build='+cache); p.write_text(json.dumps(m,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+          (root/'version.txt').write_text(version+'\n',encoding='utf-8')
+          PYCODE
+          for f in _site/js/*.js; do node --check "$f"; done
+          node --test _site/tests/fix24.test.cjs _site/tests/sofa-cpu-fix23b.test.cjs _site/tests/fix25.test.cjs _site/tests/fix26.test.cjs _site/tests/fix26-selector.cjs _site/tests/playroom-r1.test.cjs _site/tests/laundry-r1.test.cjs _site/tests/terrace-r1.test.cjs _site/tests/chem-r1.test.cjs _site/tests/fix32a.test.cjs _site/tests/fix32c.test.cjs _site/tests/fix32d.test.cjs _site/tests/fix32i.test.cjs
+          rm -rf _site/tests
+          sha256sum --quiet -c "$RUNNER_TEMP/ttr-online-before-fix32i.sha256"
+          find _site/lab-online -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-online-after-fix32i.sha256"
+          cmp "$RUNNER_TEMP/ttr-online-before-fix32i.sha256" "$RUNNER_TEMP/ttr-online-after-fix32i.sha256"
+          test "$(find _site -mindepth 1 -maxdepth 1 -type d -name 'lab-*' ! -name lab-online | wc -l)" -eq 0
+          test "$(cat _site/version.txt)" = 'R16B.7-FIX32I-Sofa-Playroom-MAIN'
 
       - name: Definisci nome artefatto
         id: artifact
