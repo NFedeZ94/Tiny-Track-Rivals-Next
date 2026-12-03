@@ -505,6 +505,16 @@ jobs:
           rm _site/apply-r17.py
           python3 _site/apply-fix39.py _site
           rm _site/apply-fix39.py
+          # Align the legacy intro regression test with the actual FIX63 release.
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          p=Path('_site/tests/r17-intro.test.cjs')
+          source=p.read_text(encoding='utf-8')
+          old="assert.equal(m.version,'R17X-FIX61-MAIN')"
+          new="assert.equal(m.version,'R17Z-FIX63-MAIN')"
+          assert source.count(old)==1, 'Unexpected intro test version assertion'
+          p.write_text(source.replace(old,new,1),encoding='utf-8')
+          PYCODE
           node --check _site/js/06-game-legacy.js
           node --test _site/tests/fix24.test.cjs _site/tests/sofa-cpu-fix23b.test.cjs _site/tests/fix25.test.cjs _site/tests/fix26.test.cjs _site/tests/fix26-selector.cjs _site/tests/playroom-r1.test.cjs _site/tests/laundry-r1.test.cjs _site/tests/terrace-r1.test.cjs _site/tests/chem-r1.test.cjs _site/tests/fix32a.test.cjs _site/tests/fix32c.test.cjs _site/tests/fix32d.test.cjs _site/tests/fix32i.test.cjs _site/tests/fix33.test.cjs _site/tests/fix34-loading.test.cjs _site/tests/fix35.test.cjs _site/tests/fix36.test.cjs _site/tests/fix37.test.cjs _site/tests/fix38.test.cjs _site/tests/r17-intro.test.cjs _site/tests/fix39.test.cjs _site/tests/fix41-menu.test.cjs _site/tests/fix44.test.cjs _site/tests/fix45.test.cjs _site/tests/fix46.test.cjs _site/tests/fix47-branding.test.cjs _site/tests/fix48-branding.test.cjs _site/tests/fix49-branding.test.cjs _site/tests/fix50-branding.test.cjs _site/tests/fix51-branding.test.cjs _site/tests/fix52-branding.test.cjs _site/tests/fix53-branding.test.cjs _site/tests/fix54-intro-sync.test.cjs _site/tests/fix55-intro-perspective.test.cjs _site/tests/fix56-intro-motion.test.cjs _site/tests/fix57-intro-effects.test.cjs _site/tests/fix58-physics.test.cjs _site/tests/fix59-physics.test.cjs _site/tests/fix61-intro-runtime.test.cjs _site/tests/fix62-track-regressions.test.cjs _site/tests/fix63-circuits.test.cjs
           rm -rf _site/tests
