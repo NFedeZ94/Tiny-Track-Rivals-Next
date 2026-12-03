@@ -1,4 +1,4 @@
-name: Pubblica FIX38 MAIN - Fisica Sofa Loop
+name: Pubblica FIX39 MAIN - Intro e cinque circuiti
 on:
   workflow_dispatch:
   push:
@@ -473,13 +473,13 @@ jobs:
           test "$(cat _site/version.txt)" = 'R16B.7-FIX31-ChemLab-R1-MAIN'
           echo 'MAIN: 12 circuiti offline selezionabili; nessuna copia offline pubblicata; lab-online invariato.'
 
-      - name: FIX38 MAIN - Sofa Loop + correzioni cumulative
+      - name: FIX39 MAIN - R17 cumulativa e cinque circuiti
         shell: bash
         run: |
           set -euo pipefail
-          patch=TTR-FIX38-Sofa-MAIN.zip
+          patch=TTR-FIX39-MAIN.zip
           test "$(cat _site/version.txt)" = 'R16B.7-FIX31-ChemLab-R1-MAIN'
-          echo '669dd49afa8b3c09c2fe96d62cae966a9a8748d35b680bab5d62da0fff394f10  TTR-FIX38-Sofa-MAIN.zip' | sha256sum -c -
+          echo '6f6f6d1bf32b8cb5caa0a48d7dd69931f34726e9d6e96e464a3500cffc346583  TTR-FIX39-MAIN.zip' | sha256sum -c -
           unzip -tq "$patch"
           find _site/lab-online -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-online-before-fix33.sha256"
           unzip -oq "$patch" -d _site
@@ -501,13 +501,18 @@ jobs:
           (root/'version.txt').write_text(version+'\n',encoding='utf-8')
           PYCODE
           for f in _site/js/*.js; do node --check "$f"; done
-          node --test _site/tests/fix24.test.cjs _site/tests/sofa-cpu-fix23b.test.cjs _site/tests/fix25.test.cjs _site/tests/fix26.test.cjs _site/tests/fix26-selector.cjs _site/tests/playroom-r1.test.cjs _site/tests/laundry-r1.test.cjs _site/tests/terrace-r1.test.cjs _site/tests/chem-r1.test.cjs _site/tests/fix32a.test.cjs _site/tests/fix32c.test.cjs _site/tests/fix32d.test.cjs _site/tests/fix32i.test.cjs _site/tests/fix33.test.cjs _site/tests/fix34-loading.test.cjs _site/tests/fix35.test.cjs _site/tests/fix36.test.cjs _site/tests/fix37.test.cjs _site/tests/fix38.test.cjs
+          python3 _site/apply-r17.py _site
+          rm _site/apply-r17.py
+          python3 _site/apply-fix39.py _site
+          rm _site/apply-fix39.py
+          node --check _site/js/06-game-legacy.js
+          node --test _site/tests/fix24.test.cjs _site/tests/sofa-cpu-fix23b.test.cjs _site/tests/fix25.test.cjs _site/tests/fix26.test.cjs _site/tests/fix26-selector.cjs _site/tests/playroom-r1.test.cjs _site/tests/laundry-r1.test.cjs _site/tests/terrace-r1.test.cjs _site/tests/chem-r1.test.cjs _site/tests/fix32a.test.cjs _site/tests/fix32c.test.cjs _site/tests/fix32d.test.cjs _site/tests/fix32i.test.cjs _site/tests/fix33.test.cjs _site/tests/fix34-loading.test.cjs _site/tests/fix35.test.cjs _site/tests/fix36.test.cjs _site/tests/fix37.test.cjs _site/tests/fix38.test.cjs _site/tests/r17-intro.test.cjs _site/tests/fix39.test.cjs
           rm -rf _site/tests
           sha256sum --quiet -c "$RUNNER_TEMP/ttr-online-before-fix33.sha256"
           find _site/lab-online -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-online-after-fix33.sha256"
           cmp "$RUNNER_TEMP/ttr-online-before-fix33.sha256" "$RUNNER_TEMP/ttr-online-after-fix33.sha256"
           test "$(find _site -mindepth 1 -maxdepth 1 -type d -name 'lab-*' ! -name lab-online | wc -l)" -eq 0
-          test "$(cat _site/version.txt)" = 'R16B.7-FIX38-Sofa-MAIN'
+          test "$(cat _site/version.txt)" = 'R17B-FIX39-MAIN'
 
       - name: Definisci nome artefatto
         id: artifact
