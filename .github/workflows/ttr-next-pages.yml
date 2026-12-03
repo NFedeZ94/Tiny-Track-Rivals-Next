@@ -1,4 +1,4 @@
-name: Pubblica FIX54 MAIN - Avvio sincronizzato al motore
+name: Pubblica FIX55 MAIN - Avanzamento prospettico e modellini intro
 on:
   workflow_dispatch:
   push:
@@ -473,13 +473,13 @@ jobs:
           test "$(cat _site/version.txt)" = 'R16B.7-FIX31-ChemLab-R1-MAIN'
           echo 'MAIN: 12 circuiti offline selezionabili; nessuna copia offline pubblicata; lab-online invariato.'
 
-      - name: FIX54 MAIN - Avvio sincronizzato al motore
+      - name: FIX55 MAIN - Avanzamento prospettico e modellini intro
         shell: bash
         run: |
           set -euo pipefail
-          patch=TTR-FIX54-MAIN.zip
+          patch=TTR-FIX55-MAIN.zip
           test "$(cat _site/version.txt)" = 'R16B.7-FIX31-ChemLab-R1-MAIN'
-          echo '41884e6e8d8b58429b8710f8fb40e3b0b1bb01ea69cd9809bfbb9d7624577724  TTR-FIX54-MAIN.zip' | sha256sum -c -
+          echo '214037f0435038f52041f96985a1d807b2fe9a3896c7ba222f32e7bdba788e28  TTR-FIX55-MAIN.zip' | sha256sum -c -
           unzip -tq "$patch"
           find _site/lab-online -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-online-before-fix33.sha256"
           unzip -oq "$patch" -d _site
@@ -506,13 +506,13 @@ jobs:
           python3 _site/apply-fix39.py _site
           rm _site/apply-fix39.py
           node --check _site/js/06-game-legacy.js
-          node --test _site/tests/fix24.test.cjs _site/tests/sofa-cpu-fix23b.test.cjs _site/tests/fix25.test.cjs _site/tests/fix26.test.cjs _site/tests/fix26-selector.cjs _site/tests/playroom-r1.test.cjs _site/tests/laundry-r1.test.cjs _site/tests/terrace-r1.test.cjs _site/tests/chem-r1.test.cjs _site/tests/fix32a.test.cjs _site/tests/fix32c.test.cjs _site/tests/fix32d.test.cjs _site/tests/fix32i.test.cjs _site/tests/fix33.test.cjs _site/tests/fix34-loading.test.cjs _site/tests/fix35.test.cjs _site/tests/fix36.test.cjs _site/tests/fix37.test.cjs _site/tests/fix38.test.cjs _site/tests/r17-intro.test.cjs _site/tests/fix39.test.cjs _site/tests/fix41-menu.test.cjs _site/tests/fix44.test.cjs _site/tests/fix45.test.cjs _site/tests/fix46.test.cjs _site/tests/fix47-branding.test.cjs _site/tests/fix48-branding.test.cjs _site/tests/fix49-branding.test.cjs _site/tests/fix50-branding.test.cjs _site/tests/fix51-branding.test.cjs _site/tests/fix52-branding.test.cjs _site/tests/fix53-branding.test.cjs _site/tests/fix54-intro-sync.test.cjs
+          node --test _site/tests/fix24.test.cjs _site/tests/sofa-cpu-fix23b.test.cjs _site/tests/fix25.test.cjs _site/tests/fix26.test.cjs _site/tests/fix26-selector.cjs _site/tests/playroom-r1.test.cjs _site/tests/laundry-r1.test.cjs _site/tests/terrace-r1.test.cjs _site/tests/chem-r1.test.cjs _site/tests/fix32a.test.cjs _site/tests/fix32c.test.cjs _site/tests/fix32d.test.cjs _site/tests/fix32i.test.cjs _site/tests/fix33.test.cjs _site/tests/fix34-loading.test.cjs _site/tests/fix35.test.cjs _site/tests/fix36.test.cjs _site/tests/fix37.test.cjs _site/tests/fix38.test.cjs _site/tests/r17-intro.test.cjs _site/tests/fix39.test.cjs _site/tests/fix41-menu.test.cjs _site/tests/fix44.test.cjs _site/tests/fix45.test.cjs _site/tests/fix46.test.cjs _site/tests/fix47-branding.test.cjs _site/tests/fix48-branding.test.cjs _site/tests/fix49-branding.test.cjs _site/tests/fix50-branding.test.cjs _site/tests/fix51-branding.test.cjs _site/tests/fix52-branding.test.cjs _site/tests/fix53-branding.test.cjs _site/tests/fix54-intro-sync.test.cjs _site/tests/fix55-intro-perspective.test.cjs
           rm -rf _site/tests
           sha256sum --quiet -c "$RUNNER_TEMP/ttr-online-before-fix33.sha256"
           find _site/lab-online -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-online-after-fix33.sha256"
           cmp "$RUNNER_TEMP/ttr-online-before-fix33.sha256" "$RUNNER_TEMP/ttr-online-after-fix33.sha256"
           test "$(find _site -mindepth 1 -maxdepth 1 -type d -name 'lab-*' ! -name lab-online | wc -l)" -eq 0
-          test "$(cat _site/version.txt)" = 'R17Q-FIX54-MAIN'
+          test "$(cat _site/version.txt)" = 'R17R-FIX55-MAIN'
 
       - name: Definisci nome artefatto
         id: artifact
