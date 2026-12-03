@@ -1,4 +1,4 @@
-name: Pubblica FIX57 MAIN - Turbo e scie aria intro
+name: Pubblica FIX60 MAIN - FIS01-FIS05 + intro incrocio
 on:
   workflow_dispatch:
   push:
@@ -473,13 +473,13 @@ jobs:
           test "$(cat _site/version.txt)" = 'R16B.7-FIX31-ChemLab-R1-MAIN'
           echo 'MAIN: 12 circuiti offline selezionabili; nessuna copia offline pubblicata; lab-online invariato.'
 
-      - name: FIX57 MAIN - Turbo e scie aria intro
+      - name: FIX60 MAIN - FIS01-FIS05 + intro incrocio
         shell: bash
         run: |
           set -euo pipefail
-          patch=TTR-FIX57-MAIN.zip
+          patch=TTR-FIX60-MAIN.zip
           test "$(cat _site/version.txt)" = 'R16B.7-FIX31-ChemLab-R1-MAIN'
-          echo 'caa0fdfb905b1d6dce6bf160c0f70d370bf79eccb351955088417907d8cd1c9c  TTR-FIX57-MAIN.zip' | sha256sum -c -
+          echo 'f7d95cad6678612699f39bd1ad716314a2b793f8c057adab19cb1f9910c5ecd3  TTR-FIX60-MAIN.zip' | sha256sum -c -
           unzip -tq "$patch"
           find _site/lab-online -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-online-before-fix33.sha256"
           unzip -oq "$patch" -d _site
@@ -506,13 +506,13 @@ jobs:
           python3 _site/apply-fix39.py _site
           rm _site/apply-fix39.py
           node --check _site/js/06-game-legacy.js
-          node --test _site/tests/fix24.test.cjs _site/tests/sofa-cpu-fix23b.test.cjs _site/tests/fix25.test.cjs _site/tests/fix26.test.cjs _site/tests/fix26-selector.cjs _site/tests/playroom-r1.test.cjs _site/tests/laundry-r1.test.cjs _site/tests/terrace-r1.test.cjs _site/tests/chem-r1.test.cjs _site/tests/fix32a.test.cjs _site/tests/fix32c.test.cjs _site/tests/fix32d.test.cjs _site/tests/fix32i.test.cjs _site/tests/fix33.test.cjs _site/tests/fix34-loading.test.cjs _site/tests/fix35.test.cjs _site/tests/fix36.test.cjs _site/tests/fix37.test.cjs _site/tests/fix38.test.cjs _site/tests/r17-intro.test.cjs _site/tests/fix39.test.cjs _site/tests/fix41-menu.test.cjs _site/tests/fix44.test.cjs _site/tests/fix45.test.cjs _site/tests/fix46.test.cjs _site/tests/fix47-branding.test.cjs _site/tests/fix48-branding.test.cjs _site/tests/fix49-branding.test.cjs _site/tests/fix50-branding.test.cjs _site/tests/fix51-branding.test.cjs _site/tests/fix52-branding.test.cjs _site/tests/fix53-branding.test.cjs _site/tests/fix54-intro-sync.test.cjs _site/tests/fix55-intro-perspective.test.cjs _site/tests/fix56-intro-motion.test.cjs _site/tests/fix57-intro-effects.test.cjs
+          node --test _site/tests/fix24.test.cjs _site/tests/sofa-cpu-fix23b.test.cjs _site/tests/fix25.test.cjs _site/tests/fix26.test.cjs _site/tests/fix26-selector.cjs _site/tests/playroom-r1.test.cjs _site/tests/laundry-r1.test.cjs _site/tests/terrace-r1.test.cjs _site/tests/chem-r1.test.cjs _site/tests/fix32a.test.cjs _site/tests/fix32c.test.cjs _site/tests/fix32d.test.cjs _site/tests/fix32i.test.cjs _site/tests/fix33.test.cjs _site/tests/fix34-loading.test.cjs _site/tests/fix35.test.cjs _site/tests/fix36.test.cjs _site/tests/fix37.test.cjs _site/tests/fix38.test.cjs _site/tests/r17-intro.test.cjs _site/tests/fix39.test.cjs _site/tests/fix41-menu.test.cjs _site/tests/fix44.test.cjs _site/tests/fix45.test.cjs _site/tests/fix46.test.cjs _site/tests/fix47-branding.test.cjs _site/tests/fix48-branding.test.cjs _site/tests/fix49-branding.test.cjs _site/tests/fix50-branding.test.cjs _site/tests/fix51-branding.test.cjs _site/tests/fix52-branding.test.cjs _site/tests/fix53-branding.test.cjs _site/tests/fix54-intro-sync.test.cjs _site/tests/fix55-intro-perspective.test.cjs _site/tests/fix56-intro-motion.test.cjs _site/tests/fix57-intro-effects.test.cjs _site/tests/fix58-physics.test.cjs _site/tests/fix59-physics.test.cjs
           rm -rf _site/tests
           sha256sum --quiet -c "$RUNNER_TEMP/ttr-online-before-fix33.sha256"
           find _site/lab-online -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-online-after-fix33.sha256"
           cmp "$RUNNER_TEMP/ttr-online-before-fix33.sha256" "$RUNNER_TEMP/ttr-online-after-fix33.sha256"
           test "$(find _site -mindepth 1 -maxdepth 1 -type d -name 'lab-*' ! -name lab-online | wc -l)" -eq 0
-          test "$(cat _site/version.txt)" = 'R17T-FIX57-MAIN'
+          test "$(cat _site/version.txt)" = 'R17W-FIX60-MAIN'
 
       - name: Definisci nome artefatto
         id: artifact
