@@ -1,4 +1,4 @@
-name: Pubblica FIX42 MAIN - Introduzione in due tempi
+name: Pubblica FIX43 MAIN - Intro robusta e logo simmetrico
 on:
   workflow_dispatch:
   push:
@@ -473,13 +473,13 @@ jobs:
           test "$(cat _site/version.txt)" = 'R16B.7-FIX31-ChemLab-R1-MAIN'
           echo 'MAIN: 12 circuiti offline selezionabili; nessuna copia offline pubblicata; lab-online invariato.'
 
-      - name: FIX42 MAIN - Introduzione in due tempi, menu FIX41 conservato
+      - name: FIX43 MAIN - Intro robusta e logo simmetrico, menu FIX41 conservato
         shell: bash
         run: |
           set -euo pipefail
-          patch=TTR-FIX42-MAIN.zip
+          patch=TTR-FIX43-MAIN.zip
           test "$(cat _site/version.txt)" = 'R16B.7-FIX31-ChemLab-R1-MAIN'
-          echo '7879351b2cdfc937140165bd2c8b58272cff3be3147a4509d3e353a2bbe0bf90  TTR-FIX42-MAIN.zip' | sha256sum -c -
+          echo '14e58d6663df0f1f31e294736bf0156bc7349dfdc2972a5809c8d6e02e2c56c9  TTR-FIX43-MAIN.zip' | sha256sum -c -
           unzip -tq "$patch"
           find _site/lab-online -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-online-before-fix33.sha256"
           unzip -oq "$patch" -d _site
@@ -512,7 +512,7 @@ jobs:
           find _site/lab-online -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-online-after-fix33.sha256"
           cmp "$RUNNER_TEMP/ttr-online-before-fix33.sha256" "$RUNNER_TEMP/ttr-online-after-fix33.sha256"
           test "$(find _site -mindepth 1 -maxdepth 1 -type d -name 'lab-*' ! -name lab-online | wc -l)" -eq 0
-          test "$(cat _site/version.txt)" = 'R17E-FIX42-MAIN'
+          test "$(cat _site/version.txt)" = 'R17F-FIX43-MAIN'
 
       - name: Definisci nome artefatto
         id: artifact
