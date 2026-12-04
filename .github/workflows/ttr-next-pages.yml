@@ -511,6 +511,21 @@ jobs:
           rm _site/apply-r20.py
           python3 _site/apply-r21a.py _site
           rm _site/apply-r21a.py
+          # R21A CI fix: retain the season cache invariant and test the actual menu transition.
+          python3 - _site <<'PYCODE'
+          from pathlib import Path
+          import re,sys
+          root=Path(sys.argv[1])
+          p=root/'index.html'; s=p.read_text(encoding='utf-8')
+          for name in ('30-season-tracks','30b-season-rules','30c-season-visuals'):
+              s,n=re.subn(r'(<script src="js/'+re.escape(name)+r'\.js\?v=)[^" ]+("\s*>)',r'\g<1>r21a-main1\g<2>',s)
+              assert n==1,(name,n)
+          p.write_text(s,encoding='utf-8')
+          p=root/'tests/r19c-menu-music.test.cjs';s=p.read_text(encoding='utf-8')
+          old='''assert(game.includes("function startMenuMusic(){SND.music('menu');}"));'''
+          new='''const fn=game.match(/function startMenuMusic\\(\\)\\s*\\{[^{}]*\\}/);assert(fn,'startMenuMusic missing');const calls=[];vm.runInNewContext(fn[0]+';startMenuMusic();',{SND:{fadeMusic:value=>calls.push(['fade',value]),music:theme=>calls.push(['music',theme])}});assert.deepEqual(calls,[['fade',1],['music','menu']]);const fallback=[];vm.runInNewContext(fn[0]+';startMenuMusic();',{SND:{music:theme=>fallback.push(theme)}});assert.deepEqual(fallback,['menu']);'''
+          assert s.count(old)==1;s=s.replace(old,new,1);p.write_text(s,encoding='utf-8')
+          PYCODE
           test "$(find _site/assets/soundtrack-r20 -name '*.mp3' | wc -l)" -eq 17
           node --check _site/js/06-game-legacy.js
           node --test _site/tests/fix24.test.cjs _site/tests/sofa-cpu-fix23b.test.cjs _site/tests/fix25.test.cjs _site/tests/fix26.test.cjs _site/tests/fix26-selector.cjs _site/tests/playroom-r1.test.cjs _site/tests/laundry-r1.test.cjs _site/tests/terrace-r1.test.cjs _site/tests/chem-r1.test.cjs _site/tests/fix32a.test.cjs _site/tests/fix32c.test.cjs _site/tests/fix32d.test.cjs _site/tests/fix32i.test.cjs _site/tests/fix33.test.cjs _site/tests/fix34-loading.test.cjs _site/tests/fix35.test.cjs _site/tests/fix36.test.cjs _site/tests/fix37.test.cjs _site/tests/fix38.test.cjs _site/tests/r17-intro.test.cjs _site/tests/fix39.test.cjs _site/tests/fix41-menu.test.cjs _site/tests/fix44.test.cjs _site/tests/fix45.test.cjs _site/tests/fix46.test.cjs _site/tests/fix47-branding.test.cjs _site/tests/fix48-branding.test.cjs _site/tests/fix49-branding.test.cjs _site/tests/fix50-branding.test.cjs _site/tests/fix51-branding.test.cjs _site/tests/fix52-branding.test.cjs _site/tests/fix53-branding.test.cjs _site/tests/fix54-intro-sync.test.cjs _site/tests/fix55-intro-perspective.test.cjs _site/tests/fix56-intro-motion.test.cjs _site/tests/fix57-intro-effects.test.cjs _site/tests/fix58-physics.test.cjs _site/tests/fix59-physics.test.cjs _site/tests/fix61-intro-runtime.test.cjs _site/tests/fix62-track-regressions.test.cjs _site/tests/fix63-circuits.test.cjs _site/tests/fix64-turbo.test.cjs _site/tests/fix65-breakfast.test.cjs _site/tests/fix66-regressions.test.cjs _site/tests/fix67-diagonal-trail.test.cjs _site/tests/fix68-boss.test.cjs _site/tests/fix69-lab-chicanes.test.cjs _site/tests/fix70-twin-exhaust.test.cjs _site/tests/fix71-breakfast-render.test.cjs _site/tests/r19-career.test.cjs _site/tests/r19b-challenges.test.cjs _site/tests/r19c-menu-music.test.cjs _site/tests/r19d-soundtrack.test.cjs _site/tests/r19e-retro.test.cjs _site/tests/r19f-adrenaline.test.cjs _site/tests/fix72-breakfast.test.cjs _site/tests/fix73-rusks.test.cjs _site/tests/fix74-breakfast.test.cjs _site/tests/r20-loading.test.cjs _site/tests/fix75-breakfast.test.cjs _site/tests/r20c-audio-start.test.cjs _site/tests/r20f-gameplay.test.cjs _site/tests/r20g-grease.test.cjs _site/tests/r20i-hud.test.cjs _site/tests/r20j-butter-ramp.test.cjs _site/tests/r20k-3d-ramp.test.cjs _site/tests/r20m-models.test.cjs _site/tests/r20p-scene-models.test.cjs _site/tests/r20q-assets.test.cjs _site/tests/r21a-collision.test.cjs _site/tests/r21a-garage.test.cjs
