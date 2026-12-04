@@ -1,4 +1,4 @@
-name: Pubblica R20A AUDIO LOADING MAIN
+name: Pubblica R20E AUDIO IDENTITY MAIN
 on:
   workflow_dispatch:
   push:
@@ -473,13 +473,13 @@ jobs:
           test "$(cat _site/version.txt)" = 'R16B.7-FIX31-ChemLab-R1-MAIN'
           echo 'MAIN: 12 circuiti offline selezionabili; nessuna copia offline pubblicata; lab-online invariato.'
 
-      - name: R20A AUDIO LOADING MAIN
+      - name: R20E AUDIO IDENTITY MAIN
         shell: bash
         run: |
           set -euo pipefail
-          patch=TTR-R20A-AUDIO-LOADING-MAIN.zip
+          patch=TTR-R20E-AUDIO-IDENTITY-MAIN.zip
           test "$(cat _site/version.txt)" = 'R16B.7-FIX31-ChemLab-R1-MAIN'
-          echo '299ad6bbb61b5e607640d95479554e05251a68bc645741e7088a826326cc5fdb  TTR-R20A-AUDIO-LOADING-MAIN.zip' | sha256sum -c -
+          echo 'a6ffcf622668595d4088af9bfdbe83b7f0f12b4639886c096f99a4b2ca60b7d1  TTR-R20E-AUDIO-IDENTITY-MAIN.zip' | sha256sum -c -
           unzip -tq "$patch"
           find _site/lab-online -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-online-before-fix33.sha256"
           unzip -oq "$patch" -d _site
@@ -509,15 +509,15 @@ jobs:
           rm _site/apply-career.py
           python3 _site/apply-r20.py _site
           rm _site/apply-r20.py
-          test "$(find _site/assets/soundtrack-r20 -name '*.mp3' | wc -l)" -eq 32
+          test "$(find _site/assets/soundtrack-r20 -name '*.mp3' | wc -l)" -eq 17
           node --check _site/js/06-game-legacy.js
-          node --test _site/tests/fix24.test.cjs _site/tests/sofa-cpu-fix23b.test.cjs _site/tests/fix25.test.cjs _site/tests/fix26.test.cjs _site/tests/fix26-selector.cjs _site/tests/playroom-r1.test.cjs _site/tests/laundry-r1.test.cjs _site/tests/terrace-r1.test.cjs _site/tests/chem-r1.test.cjs _site/tests/fix32a.test.cjs _site/tests/fix32c.test.cjs _site/tests/fix32d.test.cjs _site/tests/fix32i.test.cjs _site/tests/fix33.test.cjs _site/tests/fix34-loading.test.cjs _site/tests/fix35.test.cjs _site/tests/fix36.test.cjs _site/tests/fix37.test.cjs _site/tests/fix38.test.cjs _site/tests/r17-intro.test.cjs _site/tests/fix39.test.cjs _site/tests/fix41-menu.test.cjs _site/tests/fix44.test.cjs _site/tests/fix45.test.cjs _site/tests/fix46.test.cjs _site/tests/fix47-branding.test.cjs _site/tests/fix48-branding.test.cjs _site/tests/fix49-branding.test.cjs _site/tests/fix50-branding.test.cjs _site/tests/fix51-branding.test.cjs _site/tests/fix52-branding.test.cjs _site/tests/fix53-branding.test.cjs _site/tests/fix54-intro-sync.test.cjs _site/tests/fix55-intro-perspective.test.cjs _site/tests/fix56-intro-motion.test.cjs _site/tests/fix57-intro-effects.test.cjs _site/tests/fix58-physics.test.cjs _site/tests/fix59-physics.test.cjs _site/tests/fix61-intro-runtime.test.cjs _site/tests/fix62-track-regressions.test.cjs _site/tests/fix63-circuits.test.cjs _site/tests/fix64-turbo.test.cjs _site/tests/fix65-breakfast.test.cjs _site/tests/fix66-regressions.test.cjs _site/tests/fix67-diagonal-trail.test.cjs _site/tests/fix68-boss.test.cjs _site/tests/fix69-lab-chicanes.test.cjs _site/tests/fix70-twin-exhaust.test.cjs _site/tests/fix71-breakfast-render.test.cjs _site/tests/r19-career.test.cjs _site/tests/r19b-challenges.test.cjs _site/tests/r19c-menu-music.test.cjs _site/tests/r19d-soundtrack.test.cjs _site/tests/r19e-retro.test.cjs _site/tests/r19f-adrenaline.test.cjs _site/tests/fix72-breakfast.test.cjs _site/tests/fix73-rusks.test.cjs _site/tests/fix74-breakfast.test.cjs _site/tests/r20-loading.test.cjs
+          node --test _site/tests/fix24.test.cjs _site/tests/sofa-cpu-fix23b.test.cjs _site/tests/fix25.test.cjs _site/tests/fix26.test.cjs _site/tests/fix26-selector.cjs _site/tests/playroom-r1.test.cjs _site/tests/laundry-r1.test.cjs _site/tests/terrace-r1.test.cjs _site/tests/chem-r1.test.cjs _site/tests/fix32a.test.cjs _site/tests/fix32c.test.cjs _site/tests/fix32d.test.cjs _site/tests/fix32i.test.cjs _site/tests/fix33.test.cjs _site/tests/fix34-loading.test.cjs _site/tests/fix35.test.cjs _site/tests/fix36.test.cjs _site/tests/fix37.test.cjs _site/tests/fix38.test.cjs _site/tests/r17-intro.test.cjs _site/tests/fix39.test.cjs _site/tests/fix41-menu.test.cjs _site/tests/fix44.test.cjs _site/tests/fix45.test.cjs _site/tests/fix46.test.cjs _site/tests/fix47-branding.test.cjs _site/tests/fix48-branding.test.cjs _site/tests/fix49-branding.test.cjs _site/tests/fix50-branding.test.cjs _site/tests/fix51-branding.test.cjs _site/tests/fix52-branding.test.cjs _site/tests/fix53-branding.test.cjs _site/tests/fix54-intro-sync.test.cjs _site/tests/fix55-intro-perspective.test.cjs _site/tests/fix56-intro-motion.test.cjs _site/tests/fix57-intro-effects.test.cjs _site/tests/fix58-physics.test.cjs _site/tests/fix59-physics.test.cjs _site/tests/fix61-intro-runtime.test.cjs _site/tests/fix62-track-regressions.test.cjs _site/tests/fix63-circuits.test.cjs _site/tests/fix64-turbo.test.cjs _site/tests/fix65-breakfast.test.cjs _site/tests/fix66-regressions.test.cjs _site/tests/fix67-diagonal-trail.test.cjs _site/tests/fix68-boss.test.cjs _site/tests/fix69-lab-chicanes.test.cjs _site/tests/fix70-twin-exhaust.test.cjs _site/tests/fix71-breakfast-render.test.cjs _site/tests/r19-career.test.cjs _site/tests/r19b-challenges.test.cjs _site/tests/r19c-menu-music.test.cjs _site/tests/r19d-soundtrack.test.cjs _site/tests/r19e-retro.test.cjs _site/tests/r19f-adrenaline.test.cjs _site/tests/fix72-breakfast.test.cjs _site/tests/fix73-rusks.test.cjs _site/tests/fix74-breakfast.test.cjs _site/tests/r20-loading.test.cjs _site/tests/fix75-breakfast.test.cjs _site/tests/r20c-audio-start.test.cjs
           rm -rf _site/tests
           sha256sum --quiet -c "$RUNNER_TEMP/ttr-online-before-fix33.sha256"
           find _site/lab-online -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/ttr-online-after-fix33.sha256"
           cmp "$RUNNER_TEMP/ttr-online-before-fix33.sha256" "$RUNNER_TEMP/ttr-online-after-fix33.sha256"
           test "$(find _site -mindepth 1 -maxdepth 1 -type d -name 'lab-*' ! -name lab-online | wc -l)" -eq 0
-          test "$(cat _site/version.txt)" = 'R20A-AUDIO-LOADING-MAIN'
+          test "$(cat _site/version.txt)" = 'R20E-AUDIO-IDENTITY-MAIN'
 
       - name: Definisci nome artefatto
         id: artifact
