@@ -1,4 +1,4 @@
-name: R22E-A - Stabilizzazione multiplayer Altare
+name: R22E-B - Fluidita sterzo e sincronizzazione Altare
 on:
   workflow_dispatch:
   push:
@@ -836,15 +836,15 @@ jobs:
           python3 - <<'R22E_VERSION'
           from pathlib import Path
           import json,re
-          root=Path('_candidate'); version='R22E-A-ALTARE-COLLAUDO'
+          root=Path('_candidate'); version='R22E-B-ALTARE-COLLAUDO'
           assert (root/'version.txt').read_text().strip()=='R22D-ALTARE-COLLAUDO'
-          p=root/'index.html';s=p.read_text();s=s.replace('R22D-ALTARE-COLLAUDO',version).replace('R22D collaudo','R22E-A collaudo').replace('r22d-altare1','r22e-a1')
+          p=root/'index.html';s=p.read_text();s=s.replace('R22D-ALTARE-COLLAUDO',version).replace('R22D collaudo','R22E-B collaudo').replace('r22d-altare1','r22e-b1')
           for name in ['06-game-legacy','19-environment-events','21-online-netcode']:
-           s,n=re.subn(r'(js/'+re.escape(name)+r'\.js)(?:\?[^" ]+)?(?=")',r'\1?v=r22e-a1',s);assert n==1,(name,n)
+           s,n=re.subn(r'(js/'+re.escape(name)+r'\.js)(?:\?[^" ]+)?(?=")',r'\1?v=r22e-b1',s);assert n==1,(name,n)
           assert 'TTR_R22D_LAB::' in s and 'TTR_NEXT_R15H::' not in s
           p.write_text(s)
-          p=root/'manifest.webmanifest';v=json.loads(p.read_text());v.update(name='Tiny Track Rivals R22E-A - Collaudo',version=version,start_url='./?build=r22e-a1',description='Laboratorio multiplayer R22E-A - Altare Amsterdam');p.write_text(json.dumps(v,ensure_ascii=False,indent=2)+'\n')
-          p=root/'connection-test.html';s=p.read_text().replace('r22d-altare1','r22e-a1').replace('Diagnosi R22D.1','Diagnosi R22E-A');old="if(d.release!=='R22C.1-candidate'||";assert s.count(old)==1;s=s.replace(old,"if(d.gameplayRevision!=='R22E-A'||d.release!=='R22C.1-candidate'||");s=s.replace("log('Circuiti: '","log('Gameplay: '+d.gameplayRevision);log('Circuiti: '");p.write_text(s)
+          p=root/'manifest.webmanifest';v=json.loads(p.read_text());v.update(name='Tiny Track Rivals R22E-B - Collaudo',version=version,start_url='./?build=r22e-b1',description='Laboratorio multiplayer R22E-B - Altare Amsterdam');p.write_text(json.dumps(v,ensure_ascii=False,indent=2)+'\n')
+          p=root/'connection-test.html';s=p.read_text().replace('r22d-altare1','r22e-b1').replace('Diagnosi R22D.1','Diagnosi R22E-B');old="if(d.release!=='R22C.1-candidate'||";assert s.count(old)==1;s=s.replace(old,"if(d.gameplayRevision!=='R22E-B'||d.release!=='R22C.1-candidate'||");s=s.replace("log('Circuiti: '","log('Gameplay: '+d.gameplayRevision);log('Circuiti: '");p.write_text(s)
           (root/'version.txt').write_text(version+'\n')
           R22E_VERSION
           cat > "$RUNNER_TEMP/ttr-r22e-client-test.cjs" <<'R22E_TEST_CLIENT'
@@ -860,14 +860,128 @@ jobs:
           test('R22E-A: near rival, layer and obstacle guard; isolated prediction retained',()=>{const code=src.slice(src.indexOf('function onlineUnsafePrediction('),src.indexOf('function onlineCanPredict('));const s={props:[]};vm.createContext(s);vm.runInContext(code,s);const r={i:0,x:0,y:0,s:257};assert(!s.onlineUnsafePrediction(r,[r,{i:1,x:300,y:0}]));assert(s.onlineUnsafePrediction(r,[r,{i:1,x:80,y:0}]));assert(s.onlineUnsafePrediction({...r,height:12},[r]));s.props.push({x:20,y:10,solid:true,r:25});assert(s.onlineUnsafePrediction(r,[r]));});
           test('R22E-A: load exact duplicate art variants without loading unused cars',()=>{const code=src.slice(src.indexOf('const artKeys=indices.map('),src.indexOf('const [vehiclesReady,deskReady,propsReady]'));const s={indices:[0,1,1,2],profiles:[{id:'enduro'},{id:'volt'},{id:'lampo'}],mode:'online'};vm.createContext(s);vm.runInContext(code+';globalThis.keys=artKeys;',s);assert.deepEqual(plain(s.keys),['enduro','volt','volt_color1','lampo']);s.mode='race';const x={...s};vm.createContext(x);vm.runInContext(code+';globalThis.keys=artKeys;',x);assert.deepEqual(plain(x.keys),['enduro','volt','volt','lampo']);});
           R22E_TEST_CLIENT
+          python3 - client _candidate <<'R22EB_PATCH'
+          from pathlib import Path
+          import sys,json,hashlib
+          mode,root=sys.argv[1:];root=Path(root)
+          def edit(file,pairs):
+           p=root/file;s=p.read_text()
+           for a,b in pairs:
+            assert s.count(a)==1,(file,a[:150],s.count(a));s=s.replace(a,b,1)
+           p.write_text(s)
+          if mode=='client':
+           edit('js/21-online-netcode.js',[
+           ('return {x:l.x+vx*dt,y:l.y+vy*dt,a:l.a,s:l.s,visual:l.visual};}', 'const yaw=span>0&&span<=.15?clamp(angle(l.a,prev.a)/span,-5,5):0;return {x:l.x+vx*dt,y:l.y+vy*dt,a:l.a+yaw*dt,s:l.s,visual:l.visual};}'),
+           ('out[k]=a[k]+(b[k]-a[k])*u;return out;', 'out[k]=a[k]+(k===\'wheelPhase\'?angle(b[k],a[k]):b[k]-a[k])*u;return out;'),
+           ('move=Math.min(alpha*mag,maxSpeed*elapsed);','move=Math.min(alpha*mag,(maxSpeed+clamp((mag-18)*3,0,320))*elapsed);'),
+           ('c.a-=clamp(c.a*alpha,-1.4*elapsed,1.4*elapsed);return c;', 'c.a=angle(c.a,0);const yawRate=clamp(2+Math.abs(c.a)*5,2,7);c.a-=clamp(c.a*(1-Math.exp(-elapsed*9)),-yawRate*elapsed,yawRate*elapsed);return c;'),
+           ('function replayLead(tick,previousMs,rtt,debt,near)', '''// Same time reference across prediction and authoritative interpolation. A late
+          // packet may require catching up, never revisiting an older rendered tick.
+          function localHorizon(previous,target,latest,dt,special=false){
+           if(!Number.isFinite(target))return previous??null;
+           const limit=latest+(special?35:100),desired=Math.min(target-(special?55:20),limit);
+           if(!Number.isFinite(previous))return desired;
+           if(previous<latest-180)return Math.max(previous,desired);
+           return Math.max(previous,Math.min(limit,previous+clamp(dt*1000,0,100)*(1+clamp((desired-previous)*.008,-.25,.25))));
+          }
+          function replayLead(tick,previousMs,rtt,debt,near)'''),
+           ('correctionLimit,nearWeight,groundPair','correctionLimit,localHorizon,nearWeight,groundPair')])
+           edit('js/06-game-legacy.js',[
+           ("d.gameplayRevision==='R22E-A'","d.gameplayRevision==='R22E-B'"),
+           ("wireRevision:'R22E-A'","wireRevision:'R22E-B',resyncs:n.resyncs||0,yawErrorP95:Net.quantile(n.yawErrors||[],.95),yawRateP95:Net.quantile(n.yawRates||[],.95),predictionSwitches:n.predictionSwitches||0"),
+           ('const TTR_NET={inputIntervalMs:100,snapshotIntervalMs:50};','const TTR_NET={inputIntervalMs:50,snapshotIntervalMs:50};'),
+           ('else if(now-onlineLastSend<TTR_NET.inputIntervalMs)return;', 'else if(sig===onlineLastInputSignature&&now-onlineLastSend<TTR_NET.inputIntervalMs)return;'),
+           ('n.server=state.server??n.server;', 'n.server=state.server?{...n.server,...state.server}:n.server;'),
+           ('c.netCameraRecovery=teleport;c.x=r.x;', 'c.netCameraRecovery=teleport;c.netPoseMs=null;c.netUnsafeUntil=0;c.x=r.x;'),
+           ('const visual={x:c.x,y:c.y,a:c.a};', 'const visual={x:c.x,y:c.y,a:c.a};const wasPredicted=!!c.netPrediction;'),
+           ('if(c===race.player&&onlineCanPredict(c)&&!onlineResumeUntil&&!onlineUnsafePrediction(r,state.cars)){', '''const unsafe=c===race.player&&(!onlineCanPredict(c)||onlineUnsafePrediction(r,state.cars));
+            if(unsafe)c.netUnsafeUntil=now+120;
+            if(c===race.player&&!unsafe&&now>=(c.netUnsafeUntil||0)&&!onlineResumeUntil){'''),
+           ('c.netPrediction?.ms??onlineTimeline.localPlay','c.netPoseMs??c.netPrediction?.ms??onlineTimeline.localPlay'),
+           ('c.netCorrection=first||teleport?{x:0,y:0,a:0}:Net.correction(visual,base);if(err>25)', '''c.netCorrection=first||teleport?{x:0,y:0,a:0}:Net.correction(visual,base);
+             if(!first&&!teleport&&!c.done){Net.append(n.yawErrors??=[],Math.abs(c.netCorrection.a)*180/Math.PI);if(err>160){n.resyncs=(n.resyncs||0)+1;onlineTrace('localResync',{error:+err.toFixed(2),phase:r.p});c.netCorrection={x:0,y:0,a:0};}}
+             if(err>25)'''),
+           ('}else {if(c===race.player&&c.netPrediction){c.netSpecialCorrection=null;c.netSpecialTarget=null;}c.netPrediction=null;c.netCorrection=null;}', '''}else {if(c===race.player&&c.netPrediction){c.netSpecialCorrection=null;c.netSpecialTarget=c.netPoseMs??null;}c.netPrediction=null;c.netCorrection=null;}
+            if(c===race.player&&wasPredicted!==!!c.netPrediction)n.predictionSwitches=(n.predictionSwitches||0)+1;'''),
+           ('if(c===race.player&&stale){onlineNetStats.staleFrames++;', 'if(c===race.player&&stale&&!c.done){onlineNetStats.staleFrames++;'),
+           ('goal=limit;let remain=Math.max(0,Math.min(dt,.10,(goal-p.ms)/1000));','goal=Math.min(limit,Math.max(p.ms,(localTarget??p.ms)));let remain=Math.max(0,Math.min(dt*1.25,.10,(goal-p.ms)/1000));'),
+           ('c.a=p.a+correction.a;c.netRender=', 'c.a=p.a+correction.a;c.netPoseMs=p.ms;c.netRender='),
+           ('const desired=race.player.netPrediction?(target===null?safeLocal:target+(safeLocal-target)*c.netNearWeight):target;', 'const shared=race.player.netPoseMs??safeLocal;const desired=target===null?shared:shared===null?target:target+(shared-target)*c.netNearWeight;'),
+           ('const localPoseTarget=c.netSpecialTarget==null?target:target==null?c.netSpecialTarget:Net.followPlayback(c.netSpecialTarget,target,latest+75,dt);',''),
+           ('const pose=Net.pose(c.netFrames,c===race.player?localPoseTarget:remoteTarget,100);','const localPoseTarget=Net.localHorizon(c.netPoseMs??c.netSpecialTarget,localTarget,latest,dt,special);const pose=Net.pose(c.netFrames,c===race.player?localPoseTarget:remoteTarget,100);'),
+           ('const correction=c.netSpecialCorrection??=Net.correction(c,pose);if(special)Net.limitOffset(correction,52);c.netSpecialTarget=localPoseTarget;', '''const correction=c.netSpecialCorrection??=Net.correction(c,pose);if(Math.hypot(correction.x,correction.y)>160){onlineNetStats.resyncs=(onlineNetStats.resyncs||0)+1;onlineTrace('localResync',{error:Math.hypot(correction.x,correction.y),special});correction.x=correction.y=correction.a=0;}c.netSpecialTarget=localPoseTarget;c.netPoseMs=localPoseTarget;'''),
+           ('if(v&&dt>0&&race.countdown<=0){const last=n.lastVisual;', 'if(v&&dt>0&&race.countdown<=0&&!race.player.done){const last=n.lastVisual;'),
+           ('const rate=Math.hypot(v.x-last.x,v.y-last.y)/(dt*Math.abs(v.speed));','const yaw=Math.abs(angleDiff(v.a,last.a))*180/Math.PI/dt;Net.append(n.yawRates??=[],yaw);if(yaw>360)onlineTrace(\'visualYaw\',{degPerSec:+yaw.toFixed(1),phase:race.player.p,steer:onlineLocalInput().steer},150);const rate=Math.hypot(v.x-last.x,v.y-last.y)/(dt*Math.abs(v.speed));'),
+           ('n.lastVisual={x:v.x,y:v.y,speed:v.speed,sr:race.player.shortcutRespawns};}', 'n.lastVisual={x:v.x,y:v.y,a:v.a,speed:v.speed,sr:race.player.shortcutRespawns};}else if(race.player?.done)n.lastVisual=null;'),
+           ('const frames=race.netEnvironmentFrames??=[];frames.push({ms:state.tick*1000/60,environment:state.environment,marketEvents:state.marketEvents});', '''const frames=race.netEnvironmentFrames??=[];const previous=race.netEnvironmentLatest;
+           const environment=state.environment&&previous?{...state.environment,log:state.environment.log??previous.log,logDropped:state.environment.logDropped??previous.logDropped,contactsByKind:state.environment.contactsByKind??previous.contactsByKind,contactSeconds:state.environment.contactSeconds??previous.contactSeconds}:state.environment;
+           frames.push({ms:state.tick*1000/60,environment,marketEvents:state.marketEvents});'''),
+           ('race.netEnvironmentLatest=state.environment;', 'race.netEnvironmentLatest=environment;'),
+           ('const targetX=pocketCamera?pocketCamera.x:gridLocked?elimGridCamera.x:groupTarget?groupTarget.x:player?player.x+Math.cos(player.a)*look:WORLD_W/2;\n const targetY=pocketCamera?pocketCamera.y:gridLocked?elimGridCamera.y:groupTarget?groupTarget.y:player?player.y+Math.sin(player.a)*look:WORLD_H/2;', '''let lookX=player?Math.cos(player.a)*look:0,lookY=player?Math.sin(player.a)*look:0;
+           if(race?.mode==='online'&&player){const offset=race.netCameraLook??={x:lookX,y:lookY};const alpha=physicalPlayer.netCameraRecovery?1:1-Math.exp(-Math.min(.10,renderDelta)*12);offset.x+=(lookX-offset.x)*alpha;offset.y+=(lookY-offset.y)*alpha;lookX=offset.x;lookY=offset.y;}
+           const targetX=pocketCamera?pocketCamera.x:gridLocked?elimGridCamera.x:groupTarget?groupTarget.x:player?player.x+lookX:WORLD_W/2;
+           const targetY=pocketCamera?pocketCamera.y:gridLocked?elimGridCamera.y:groupTarget?groupTarget.y:player?player.y+lookY:WORLD_H/2;'''),
+           ('race.netEnvironmentFrames=[];for(const c of race.cars)', 'race.netEnvironmentFrames=[];race.netEnvironmentLatest=null;for(const c of race.cars)'),
+           ('c.netX=undefined;c.netSpecialTarget=null;c.netRemoteTarget=null;', 'c.netX=undefined;c.netSpecialTarget=null;c.netRemoteTarget=null;c.netPoseMs=null;c.netUnsafeUntil=0;')])
+           # Actual exact candidate's status string is updated in previous workflow.
+           p=root/'js/06-game-legacy.js';s=p.read_text().replace('richiesto R22E-A.','richiesto R22E-B.');p.write_text(s)
+          elif mode=='server':
+           edit('server.js',[
+           ("networkRevision:'R22C-binary-v1',gameplayRevision:'R22E-A'", "networkRevision:'R22C-binary-v1',gameplayRevision:'R22E-B'"),
+           ("type:'hello',release:RELEASE,gameplayRevision:'R22E-A'", "type:'hello',release:RELEASE,gameplayRevision:'R22E-B'"),
+           (' function broadcastSnapshot(r,state){\n  const data=', ''' function broadcastSnapshot(r,state){
+            state=compactRaceDiagnostics(state,r.metrics.snapshots);
+            const data='''),
+           ('function createService({factory=', '''// Gameplay state stays at 20 Hz. Bulky historical diagnostic arrays and the
+          // full metrics report are refreshed every second and at finish, not every tick.
+          function compactRaceDiagnostics(state,index){
+           if(index%20===1||state.finished)return state;
+           const out={...state};
+           if(state.environment){const {log,contactsByKind,contactSeconds,...live}=state.environment;out.environment=live;}
+           if(state.server)out.server={debtMs:state.server.debtMs};
+           return out;
+          }
+          function createService({factory='''),
+           ('module.exports={createService,RELEASE,PROTOCOL};','module.exports={createService,RELEASE,PROTOCOL,compactRaceDiagnostics};')])
+           edit('engine/js/06-game-legacy.js',[
+           (' const requested=human?!!ctl.brake:c.reverseRecovery>0;', ''' // In online racing CPU throttle decisions must survive the reverse-only adapter.
+           // Coasting is not reverse; humans retain identical automatic throttle controls.
+           if(race.mode==='online'&&!human&&!(c.reverseRecovery>0))return {...ctl,gas:!!ctl.gas&&!ctl.brake,brake:false,reverseActive:false,reverseDenied:false};
+           const requested=human?!!ctl.brake:c.reverseRecovery>0;'''),
+           ("if(race?.mode==='online')return circuitId!=='desk-drift'||DR.clawCompatible(a,b);", "if(race?.mode==='online'&&circuitId==='desk-drift')return DR.clawCompatible(a,b)&&Math.abs(collisionSurface(a)-collisionSurface(b))<12;")])
+           edit('engine/js/16b-desk-drift-rules.js',[
+           ('  const narrow=c.onBridge||c.deskTry;const brake=', '''  if(race.mode==='online'){
+             if(garage&&c.deskTry&&approach){const u=along(c),alignment=Math.abs(K.angleDiff(c.a,axis));if(u<.25)desired=Math.min(desired,alignment>.22?125:180);}
+             if(garage&&c.onBridge){const u=along(c),side=Math.abs((c.x-P.x)*(-fy)+(c.y-P.y)*fx);if(u<.30||side>22||Math.abs(d)>.22)desired=Math.min(desired,side>32||Math.abs(d)>.36?115:175);}
+             if(!c.onBridge&&!c.deskTry&&near.distance>65)desired=Math.min(desired,Math.abs(d)>.55?100:155);
+            }
+            const narrow=c.onBridge||c.deskTry;const brake=''')])
+           p=root/'engine/manifest.json';data=json.loads(p.read_text());
+           for name in ['06-game-legacy.js','16b-desk-drift-rules.js']:
+            data['modules'][name]=hashlib.sha256((root/'engine/js'/name).read_bytes()).hexdigest()
+           p.write_text(json.dumps(data,indent=2)+'\n')
+          else: raise ValueError(mode)
+          R22EB_PATCH
+          cat > "$RUNNER_TEMP/ttr-r22eb-client-test.cjs" <<'R22EB_TEST'
+          'use strict';
+          const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path'),{test}=require('node:test');
+          const root=process.env.TTR_CLIENT||'_candidate',src=fs.readFileSync(path.join(root,'js/06-game-legacy.js'),'utf8'),ctx={window:{}};vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(root,'js/21-online-netcode.js'),'utf8'),ctx);const N=ctx.window.TTROnlineNet;
+          const angle=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
+          test('yaw extrapolates smoothly, wraps and stays bounded',()=>{let f=[{ms:0,x:0,y:0,a:3.10,s:200},{ms:50,x:-10,y:0,a:-3.083185307179586,s:200}];const p=N.pose(f,75);assert(Math.abs(angle(p.a,f[1].a)-.05)<1e-8);const q=N.pose(f,1000);assert(Math.abs(angle(q.a,f[1].a))<=.201);f[1].a=0;assert(Math.abs(angle(N.pose(f,1000).a,f[1].a))<=.501);});
+          test('special transitions and severe packet gaps do not rewind local time',()=>{let p=1100;for(let i=0;i<60;i++){let latest=1000+Math.floor(i/3)*50;let target=latest+65;const q=N.localHorizon(p,target,latest,1/60,i<25);assert(q>=p);p=q;}const q=N.localHorizon(p,3000,2950,1/60);assert(q>=p&&q<=3050&&q>=2900);});
+          test('large correction converges without ordinary snap, angular error uses shortest arc',()=>{const p={x:100,y:0,a:2*Math.PI+.4};N.decay(p,1/60,52);assert(p.x<100&&p.x>90);assert(p.a>0&&p.a<.4);for(let i=0;i<120;i++)N.decay(p,1/60,52);assert(p.x<.05&&Math.abs(p.a)<.001);});
+          test('controls refresh on signature change even inside periodic interval',()=>{const code=src.slice(src.indexOf('function onlineGuestSendInput('),src.indexOf('function onlineApplySnapshot('));let sent=[];const s={onlineResumeUntil:0,race:{mode:'online'},onlineSession:{allLoaded:true,host:false},onlineSocket:{readyState:1,bufferedAmount:0},WebSocket:{OPEN:1},performance:{now:()=>101},onlineLocalInput:()=>({steer:-1,gas:true,brake:false}),onlineLastInputSignature:'1|1|0',onlineLastSend:100,TTR_NET:{inputIntervalMs:50},onlineInputSeq:0,onlineInputHistory:[],onlineNetStats:{inputs:0},onlineSend:d=>sent.push(d)};vm.createContext(s);vm.runInContext(code,s);s.onlineGuestSendInput(false);assert.equal(sent.length,1);assert.equal(sent[0].steer,-1);s.onlineGuestSendInput(false);assert.equal(sent.length,1);});
+          test('sparse environmental diagnostic log preserved without overwriting live positions',()=>{const code=src.slice(src.indexOf('function onlineQueueEnvironment('),src.indexOf('function onlineRenderEnvironment('));const s={race:{}};vm.createContext(s);vm.runInContext(code,s);s.onlineQueueEnvironment({tick:1,environment:{e:1,log:[{seq:1}],m:[[0,1,1,0]],logDropped:0}});s.onlineQueueEnvironment({tick:4,environment:{e:1.05,m:[[0,2,2,0]]}});assert.equal(s.race.netEnvironmentLatest.log[0].seq,1);assert.equal(s.race.netEnvironmentLatest.m[0][1],2);assert.equal(s.race.netEnvironmentFrames.length,2);});
+          R22EB_TEST
+          TTR_CLIENT=_candidate node --test "$RUNNER_TEMP/ttr-r22eb-client-test.cjs"
           TTR_CLIENT=_candidate node --test "$RUNNER_TEMP/ttr-r22e-client-test.cjs"
           for f in _candidate/js/*.js; do node --check "$f"; done
           mv _candidate _site/lab-r22d
           sha256sum --quiet -c "$RUNNER_TEMP/r22d-main-before.sha256"
           find _site -path _site/lab-r22d -prune -o -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/r22d-main-after.sha256"
           cmp "$RUNNER_TEMP/r22d-main-before.sha256" "$RUNNER_TEMP/r22d-main-after.sha256"
-          test "$(cat _site/lab-r22d/version.txt)" = 'R22E-A-ALTARE-COLLAUDO'
-          echo 'MAIN invariato byte per byte; laboratorio R22E-A pronto.'
+          test "$(cat _site/lab-r22d/version.txt)" = 'R22E-B-ALTARE-COLLAUDO'
+          echo 'MAIN invariato byte per byte; laboratorio R22E-B pronto.'
 
       - name: Conserva anteprima verificata su staging
         if: github.ref == 'refs/heads/r22c1-staging'
