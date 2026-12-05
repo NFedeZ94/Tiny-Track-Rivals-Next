@@ -1,8 +1,8 @@
-name: Pubblica R21A COLLISION GARAGE MAIN
+name: R22D - Collaudo grafico Altare e pubblicazione controllata
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, r22c1-staging]
 permissions:
   contents: read
   actions: read
@@ -19,6 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: actions/configure-pages@v5
+        if: github.ref == 'refs/heads/main'
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -536,15 +537,157 @@ jobs:
           test "$(find _site -mindepth 1 -maxdepth 1 -type d -name 'lab-*' ! -name lab-online | wc -l)" -eq 0
           test "$(cat _site/version.txt)" = 'R21A-COLLISION-GARAGE-MAIN'
 
+      - name: Prepara candidato separato (non pubblicare)
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "7037ea7dd57c25a396e8363f75d86dae3949f110049747de1b13e6e56b2cb8cd  TTR-R21B-HIDDEN-ASSETS.zip" | sha256sum -c -
+          echo "214fc4c872fca38855b4d07857a8c02f3dce7602fd5cdd7e91f3a09e45f075f2  TTR-R22C1-CLIENT-CANDIDATE.zip" | sha256sum -c -
+          echo "c3d1e048b3168fcd69fc98e94d88d48852e8bd1d6ad85636f099592571616c40  TTR-R22C1-SERVER-CANDIDATE.zip" | sha256sum -c -
+          cp -a _site _candidate
+          mkdir -p _r22patch _r22server _r22reports
+          unzip -tq TTR-R21B-HIDDEN-ASSETS.zip
+          unzip -oq TTR-R21B-HIDDEN-ASSETS.zip -d _candidate
+          unzip -oq TTR-R22C1-CLIENT-CANDIDATE.zip -d _r22patch
+          unzip -oq TTR-R22C1-SERVER-CANDIDATE.zip -d _r22server
+          python3 _r22patch/apply-r22c.py _candidate
+          for f in _candidate/js/*.js; do node --check "$f"; done
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          import json,hashlib
+          root=Path('_candidate/assets/future-vehicles')
+          m=json.loads((root/'manifest.json').read_text())
+          assert len(m['vehicles'])==2 and all(not v['enabled'] and not v['selectable'] and not v['preload'] for v in m['vehicles'])
+          for name,sha in m['sha256'].items(): assert hashlib.sha256((root/name).read_bytes()).hexdigest()==sha,name
+          engine=Path('_r22server/engine'); modules=json.loads((engine/'manifest.json').read_text())['modules']
+          rows=[]
+          for name,h in modules.items():
+              assert hashlib.sha256((engine/'js'/name).read_bytes()).hexdigest()==h,name
+              p=Path('_candidate/js')/name
+              rows.append({'module':name,'same_bytes':p.exists() and hashlib.sha256(p.read_bytes()).hexdigest()==h})
+          Path('_r22reports/module-parity.json').write_text(json.dumps(rows,indent=2))
+          for name in ['19-environment-events.js','07a-race-grid-logic.js']:
+              assert (_candidate := Path('_candidate/js')/name).read_bytes() == (engine/'js'/name).read_bytes(),name
+          for name in ['snapshot-wire.js','snapshot-binary.js']:
+              assert (Path('_candidate/js')/name).read_bytes() == (Path('_r22server')/name).read_bytes(),name
+          assert Path('_candidate/js/r22-config.js').read_text().find("url:''")>=0
+          assert Path('_site/version.txt').read_text().strip()=='R21A-COLLISION-GARAGE-MAIN'
+          PYCODE
+      - name: Test mirati R22C
+        shell: bash
+        run: |
+          set -o pipefail
+          cd _r22server
+          npm run test:candidate 2>&1 | tee ../_r22reports/candidate.log
+      - name: Test specifici della revisione R22C.1
+        shell: bash
+        timeout-minutes: 5
+        run: |
+          set -o pipefail
+          cd _r22server
+          npm run test:revision 2>&1 | tee ../_r22reports/revision.log
+      - name: Regressioni storiche (bloccanti)
+        timeout-minutes: 10
+        if: always() && hashFiles('_r22server/package.json') != ''
+        shell: bash
+        run: |
+          set -o pipefail
+          cd _r22server
+          npm test 2>&1 | tee ../_r22reports/regressions.log
+      - name: Conserva esiti diagnostici
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r22c1-diagnostics
+          path: _r22reports/
+          if-no-files-found: warn
+      - name: Configura laboratorio R22D e conserva MAIN
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(cat _site/version.txt)" = 'R21A-COLLISION-GARAGE-MAIN'
+          test ! -e _site/lab-r22d
+          find _site -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/r22d-main-before.sha256"
+          python3 - _candidate <<'PYCODE'
+          from pathlib import Path
+          import hashlib,json,re,shutil,sys
+          root=Path(sys.argv[1]); version='R22D-ALTARE-COLLAUDO'; url='wss://tiny-track-rivals-online.go.altare.global/ws-r16'
+          assert root.name=='_candidate'
+          assert (root/'version.txt').read_text().strip()=='R22C.1-CANDIDATE-NOT-FOR-PRODUCTION'
+          p=root/'js/r22-config.js'; assert "url:''" in p.read_text()
+          p.write_text("// R22D: endpoint Altare, solo laboratorio grafico.\nwindow.TTRR22Config=Object.freeze({url:"+json.dumps(url)+",environmentV2:true});\n",encoding='utf-8')
+          p=root/'index.html'; s=p.read_text(encoding='utf-8')
+          assert s.count('TTR_NEXT_R15H::')==1
+          s=s.replace('TTR_NEXT_R15H::','TTR_R22D_LAB::')
+          s,n=re.subn(r'<title>[^<]*</title>','<title>Tiny Track Rivals - R22D collaudo</title>',s,count=1);assert n==1
+          s,n=re.subn(r'(<meta name="ttr-build" content=")[^"]+("\s*/?>)',lambda m:m[1]+version+m[2],s,count=1);assert n==1
+          s=s.replace('</head>','<meta name="robots" content="noindex,nofollow"></head>',1)
+          s,n=re.subn(r'(js/r22-config\.js\?v=)[^" ]+',r'\g<1>r22d-altare1',s);assert n==1
+          # The production build already has an Online button. The lab must also have it enabled.
+          pat=r'<button\b[^>]*\bid="onlineBtn"[^>]*>.*?</button>'
+          def online_button(m):
+              start,body=m[0].split('>',1)
+              start=re.sub(r'\s+disabled(?:\s*=\s*(?:"[^"]*"|\'[^\']*\'|[^\s>]+))?(?=\s|$)','',start)
+              start=re.sub(r'\s+aria-disabled\s*=\s*"true"','',start)
+              start=re.sub(r'\s+title="Online non disponibile[^"]*"','',start)
+              if 'NON DISPONIBILE' in body.upper(): body='ONLINE</button>'
+              return start+'>'+body
+          s,n=re.subn(pat,online_button,s,flags=re.S);assert n==1
+          s=re.sub(r'(<span class="v11-version">)[^<]+',lambda m:m[1]+version+' · ONLINE BETA',s,count=1)
+          p.write_text(s,encoding='utf-8')
+          p=root/'manifest.webmanifest'; m=json.loads(p.read_text(encoding='utf-8'));m.update(name='Tiny Track Rivals R22D - Collaudo',short_name='TTR Test',id='./',scope='./',start_url='./?build=r22d-altare1',version=version,description='Laboratorio multiplayer R22D - Altare Amsterdam');p.write_text(json.dumps(m,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
+          (root/'version.txt').write_text(version+'\n',encoding='utf-8')
+          # Do not nest the older online laboratory inside this laboratory.
+          old=root/'lab-online'
+          if old.exists():shutil.rmtree(old)
+          # Preserve approved hidden models; verify bytes and disabled state after final assembly.
+          a=root/'assets/future-vehicles'; m=json.loads((a/'manifest.json').read_text())
+          assert len(m['vehicles'])==2 and all(not v['enabled'] and not v['selectable'] and not v['preload'] for v in m['vehicles'])
+          for name,sha in m['sha256'].items():assert hashlib.sha256((a/name).read_bytes()).hexdigest()==sha,name
+          legacy=(root/'js/06-game-legacy.js').read_text()
+          assert 'window.TTRR22Config?.url' in legacy and 'snapshot_binary_v1' in legacy and 'R22C.1-engine-candidate' in legacy
+          assert 'TTR_R22D_LAB::' in s and 'TTR_NEXT_R15H::' not in s
+          btn=re.search(r'<button\b[^>]*\bid="onlineBtn"[^>]*>',s)[0];assert not re.search(r'\sdisabled(?:\s|=|>)',btn),btn
+          print('R22D: URL configurato, salvataggi separati, pulsante Online abilitato, asset nascosti verificati.')
+          PYCODE
+          node - <<'JSCODE'
+          const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+          const ctx={window:{}};vm.runInNewContext(fs.readFileSync('_candidate/js/r22-config.js','utf8'),ctx);
+          assert.equal(ctx.window.TTRR22Config.url,'wss://tiny-track-rivals-online.go.altare.global/ws-r16');
+          assert.equal(ctx.window.TTRR22Config.environmentV2,true);
+          const html=fs.readFileSync('_candidate/index.html','utf8');
+          assert(html.indexOf('js/r22-config.js?v=r22d-altare1')<html.indexOf('js/06-game-legacy.js?v=r22c1-candidate'));
+          assert(html.includes('js/snapshot-binary.js?v=r22c1'));
+          assert(html.includes('js/snapshot-wire.js?v=r22c1'));
+          JSCODE
+          for f in _candidate/js/*.js; do node --check "$f"; done
+          mv _candidate _site/lab-r22d
+          sha256sum --quiet -c "$RUNNER_TEMP/r22d-main-before.sha256"
+          find _site -path _site/lab-r22d -prune -o -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/r22d-main-after.sha256"
+          cmp "$RUNNER_TEMP/r22d-main-before.sha256" "$RUNNER_TEMP/r22d-main-after.sha256"
+          test "$(cat _site/lab-r22d/version.txt)" = 'R22D-ALTARE-COLLAUDO'
+          echo 'MAIN invariato byte per byte; laboratorio R22D pronto.'
+
+      - name: Conserva anteprima verificata su staging
+        if: github.ref == 'refs/heads/r22c1-staging'
+        uses: actions/upload-artifact@v4
+        with:
+          name: r22d-laboratorio-verificato
+          path: _site/lab-r22d
+          if-no-files-found: error
+
       - name: Definisci nome artefatto
+        if: github.ref == 'refs/heads/main'
         id: artifact
         run: echo "name=github-pages-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> "$GITHUB_OUTPUT"
       - name: Carica artefatto univoco
+        if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v4
         with:
           path: _site
           name: ${{ steps.artifact.outputs.name }}
   deploy:
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     environment:
