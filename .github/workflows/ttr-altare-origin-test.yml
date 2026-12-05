@@ -1,0 +1,117 @@
+name: R22D.2 - Verifica WebSocket Altare
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ttr-altare-origin-test.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verifica origini WebSocket
+        run: |
+          node <<'NODE'
+          const https = require('node:https');
+          const crypto = require('node:crypto');
+          const fs = require('node:fs');
+
+          const host =
+            'tiny-track-rivals-online.go.altare.global';
+
+          const origins = [
+            'https://' + host,
+            'https://nfedez94.github.io'
+          ];
+
+          const results = [];
+
+          function test(origin) {
+            return new Promise(resolve => {
+              let done = false;
+
+              function finish(message) {
+                if (done) return;
+                done = true;
+                const line = origin + ' => ' + message;
+                console.log(line);
+                results.push(line);
+                resolve();
+              }
+
+              const req = https.request({
+                hostname: host,
+                port: 443,
+                path: '/ws-r16',
+                method: 'GET',
+                headers: {
+                  'Connection': 'Upgrade',
+                  'Upgrade': 'websocket',
+                  'Sec-WebSocket-Version': '13',
+                  'Sec-WebSocket-Key':
+                    crypto.randomBytes(16).toString('base64'),
+                  'Origin': origin
+                }
+              });
+
+              req.on('upgrade', (res, socket) => {
+                finish('HTTP ' + res.statusCode + ' PASS');
+                socket.destroy();
+              });
+
+              req.on('response', res => {
+                finish('HTTP ' + res.statusCode);
+                res.resume();
+              });
+
+              req.on('error', error => {
+                finish('ERROR: ' + error.message);
+              });
+
+              req.setTimeout(15000, () => {
+                finish('TIMEOUT');
+                req.destroy();
+              });
+
+              req.end();
+            });
+          }
+
+          (async () => {
+            try {
+              const res = await fetch(
+                'https://' + host + '/health',
+                { signal: AbortSignal.timeout(10000) }
+              );
+              const data = await res.json();
+              results.push(
+                'Health: HTTP ' + res.status +
+                ' - ' + data.release
+              );
+            } catch (error) {
+              results.push('Health ERROR: ' + error.message);
+            }
+
+            for (const origin of origins) {
+              await test(origin);
+            }
+
+            fs.appendFileSync(
+              process.env.GITHUB_STEP_SUMMARY,
+              '# Diagnostica Altare\n\n' +
+              results.map(r => '- ' + r).join('\n') +
+              '\n'
+            );
+          })();
+          NODE
