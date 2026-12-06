@@ -1738,9 +1738,10 @@ jobs:
           set -euo pipefail
           test "$(cat _site/version.txt)" = 'R22E-E3-MAIN'
           test "$(cat _site/lab-r22d/version.txt)" = 'R22E-E3-ALTARE-COLLAUDO'
+          test -f ttr-r23-polish-patch-v2.zip || { echo "::error::Caricare ttr-r23-polish-patch-v2.zip nella radice del repository, senza decomprimerlo."; exit 1; }
           mkdir -p "$RUNNER_TEMP/r23-polish"
-          echo 'd4812184d2f811fb01f872d0afd1e3b029a9d301fbe3a531527520148df8e5b7  ttr-r23-polish-patch.zip' | sha256sum -c -
-          unzip -q ttr-r23-polish-patch.zip -d "$RUNNER_TEMP/r23-polish"
+          echo '9ce431261bc50aaf9b267bf27f62149d771b16950a801e4de51b91c12d4d62ea  ttr-r23-polish-patch-v2.zip' | sha256sum -c -
+          unzip -q ttr-r23-polish-patch-v2.zip -d "$RUNNER_TEMP/r23-polish"
           (cd _site && sha256sum -c "$RUNNER_TEMP/r23-polish/baseline.sha256")
           cp -a "$RUNNER_TEMP/r23-polish/payload/." _site/
           (cd _site && sha256sum -c "$RUNNER_TEMP/r23-polish/payload.sha256")
