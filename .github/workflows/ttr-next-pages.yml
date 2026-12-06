@@ -1,4 +1,4 @@
-name: R22E-E3 - Fluidita traiettorie traffico CPU e supporto Bagno (CI fix)
+name: R23 - Gameplay and Circuit Polish (offline candidate)
 on:
   workflow_dispatch:
   push:
@@ -1730,6 +1730,23 @@ jobs:
             TTR_RULES="$PWD/$root/js" node --test "$RUNNER_TEMP/r22ee3-traffic.cjs" "$RUNNER_TEMP/r22ee2-knife.cjs"
           done
           test "$(cat _site/version.txt)" = 'R22E-E3-MAIN'
+          test "$(cat _site/lab-r22d/version.txt)" = 'R22E-E3-ALTARE-COLLAUDO'
+
+      - name: Applica R23 Gameplay and Circuit Polish (solo client principale)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(cat _site/version.txt)" = 'R22E-E3-MAIN'
+          test "$(cat _site/lab-r22d/version.txt)" = 'R22E-E3-ALTARE-COLLAUDO'
+          mkdir -p "$RUNNER_TEMP/r23-polish"
+          echo 'd4812184d2f811fb01f872d0afd1e3b029a9d301fbe3a531527520148df8e5b7  ttr-r23-polish-patch.zip' | sha256sum -c -
+          unzip -q ttr-r23-polish-patch.zip -d "$RUNNER_TEMP/r23-polish"
+          (cd _site && sha256sum -c "$RUNNER_TEMP/r23-polish/baseline.sha256")
+          cp -a "$RUNNER_TEMP/r23-polish/payload/." _site/
+          (cd _site && sha256sum -c "$RUNNER_TEMP/r23-polish/payload.sha256")
+          while IFS= read -r -d '' file; do node --check "$file"; done < <(find "$RUNNER_TEMP/r23-polish/payload/js" -name '*.js' -print0)
+          TTR_RULES="$PWD/_site/js" node --test "$RUNNER_TEMP/r23-polish/r23-tests.cjs"
+          test "$(cat _site/version.txt)" = 'R23-POLISH-MAIN'
           test "$(cat _site/lab-r22d/version.txt)" = 'R22E-E3-ALTARE-COLLAUDO'
 
       - name: Conserva anteprima verificata su staging
