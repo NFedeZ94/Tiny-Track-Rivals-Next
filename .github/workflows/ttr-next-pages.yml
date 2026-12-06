@@ -1,4 +1,4 @@
-name: R23 - Gameplay and Circuit Polish (offline candidate)
+name: R23 V2 - Gameplay and Circuit Polish (package preflight)
 on:
   workflow_dispatch:
   push:
@@ -18,6 +18,21 @@ jobs:
       artifact_name: ${{ steps.artifact.outputs.name }}
     steps:
       - uses: actions/checkout@v6
+      - name: Preflight R23 V2 - verifica pacchetto e prepara patch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f TTR-R23-V2-CI-FIX.zip || { echo "::error::Pacchetto TTR-R23-V2-CI-FIX.zip assente nella radice del repository"; exit 1; }
+          echo '82e89c8fc7315e399ad975be2e8dc3b554ad8442627952ce39ce47410e9ab955  TTR-R23-V2-CI-FIX.zip' | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/r23-polish"
+          unzip -p TTR-R23-V2-CI-FIX.zip ttr-r23-polish-patch-v2.zip > "$RUNNER_TEMP/r23-v2.zip"
+          echo "9ce431261bc50aaf9b267bf27f62149d771b16950a801e4de51b91c12d4d62ea  $RUNNER_TEMP/r23-v2.zip" | sha256sum -c -
+          unzip -tq "$RUNNER_TEMP/r23-v2.zip"
+          unzip -q "$RUNNER_TEMP/r23-v2.zip" -d "$RUNNER_TEMP/r23-polish"
+          test -f "$RUNNER_TEMP/r23-polish/baseline.sha256"
+          test -f "$RUNNER_TEMP/r23-polish/payload.sha256"
+          test -f "$RUNNER_TEMP/r23-polish/r23-tests.cjs"
+          (cd "$RUNNER_TEMP/r23-polish/payload" && sha256sum -c ../payload.sha256)
       - uses: actions/configure-pages@v5
         if: github.ref == 'refs/heads/main'
       - uses: actions/setup-node@v4
@@ -1738,10 +1753,7 @@ jobs:
           set -euo pipefail
           test "$(cat _site/version.txt)" = 'R22E-E3-MAIN'
           test "$(cat _site/lab-r22d/version.txt)" = 'R22E-E3-ALTARE-COLLAUDO'
-          test -f ttr-r23-polish-patch-v2.zip || { echo "::error::Caricare ttr-r23-polish-patch-v2.zip nella radice del repository, senza decomprimerlo."; exit 1; }
-          mkdir -p "$RUNNER_TEMP/r23-polish"
-          echo '9ce431261bc50aaf9b267bf27f62149d771b16950a801e4de51b91c12d4d62ea  ttr-r23-polish-patch-v2.zip' | sha256sum -c -
-          unzip -q ttr-r23-polish-patch-v2.zip -d "$RUNNER_TEMP/r23-polish"
+          test -d "$RUNNER_TEMP/r23-polish/payload"
           (cd _site && sha256sum -c "$RUNNER_TEMP/r23-polish/baseline.sha256")
           cp -a "$RUNNER_TEMP/r23-polish/payload/." _site/
           (cd _site && sha256sum -c "$RUNNER_TEMP/r23-polish/payload.sha256")
