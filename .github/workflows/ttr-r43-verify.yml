@@ -1,0 +1,101 @@
+name: TTR R43 - verifica cumulativa senza deploy
+on:
+  workflow_dispatch:
+  push:
+    branches: [r43-staging]
+    paths:
+      - 'TTR-R43-FINAL-POLISH.zip'
+      - '.github/workflows/ttr-r43-verify.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: ttr-r43-verify
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/r43-staging'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Estrai e verifica il pacchetto unico
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f TTR-R43-FINAL-POLISH.zip || { echo 'Caricare lo ZIP R43 nella radice di questo repository'; exit 1; }
+          unzip -tq TTR-R43-FINAL-POLISH.zip
+          mkdir -p "$RUNNER_TEMP/r43-package"
+          unzip -q TTR-R43-FINAL-POLISH.zip -d "$RUNNER_TEMP/r43-package"
+          (cd "$RUNNER_TEMP/r43-package" && sha256sum -c CHECKSUMS.sha256)
+      - name: Recupera l artefatto Pages R23 verificato
+        id: baseline
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: github-pages-47631247362-1
+          run-id: 47631247362
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/r43-baseline
+      - name: Ricomponi il gioco e i servizi
+        shell: bash
+        env:
+          TTR_R16C_SERVER_ORIGIN: ${{ vars.TTR_R16C_SERVER_ORIGIN }}
+        run: |
+          set -euo pipefail
+          pkg="$RUNNER_TEMP/r43-package"
+          dest="$RUNNER_TEMP/r43-stage"
+          base="$RUNNER_TEMP/r43-baseline/artifact.tar"
+          if [[ -f "$base" ]] && echo "67e5588e2437af040b1e062b4645914b236dc3aa17db481708a8289b6d7cbfbb  $base" | sha256sum -c -; then
+            (cd "$RUNNER_TEMP/r43-baseline" && zip -0 "$RUNNER_TEMP/r43-baseline.zip" artifact.tar)
+            bash "$pkg/ci/prepare-r43-stage.sh" "$RUNNER_TEMP/r43-baseline.zip" "$dest"
+          else
+            echo 'Artefatto R23 scaduto o non disponibile: ricostruzione dai file storici del repository.'
+            bash "$pkg/ci/rebuild-r23-from-repo.sh"
+            tar -cf "$RUNNER_TEMP/artifact.tar" -C _site .
+            (cd "$RUNNER_TEMP" && zip -0 r43-rebuilt-baseline.zip artifact.tar)
+            bash "$pkg/ci/prepare-r42-stage.sh" "$RUNNER_TEMP/r43-rebuilt-baseline.zip" "$dest"
+            python3 "$pkg/apply-r43.py" "$dest/site"
+            node "$pkg/ci/r43-polish.cjs" "$dest/site"
+          fi
+      - name: Prepara Chromium per i test
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install playwright==1.57.0
+          python -m playwright install --with-deps chromium
+          echo "CHROMIUM=$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')" >> "$GITHUB_ENV"
+      - name: Esegui i test di regressione e integrazione
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$RUNNER_TEMP/r43-package/ci/verify-r43-stage.sh" "$RUNNER_TEMP/r43-stage" | tee "$RUNNER_TEMP/r43-verification.log"
+      - name: Archivia il client di collaudo
+        uses: actions/upload-artifact@v4
+        with:
+          name: ttr-r43-client-staging
+          path: ${{ runner.temp }}/r43-stage/site
+          if-no-files-found: error
+      - name: Archivia host e cloud di collaudo
+        uses: actions/upload-artifact@v4
+        with:
+          name: ttr-r43-host-cloud-staging
+          path: |
+            ${{ runner.temp }}/r43-stage/host
+            ${{ runner.temp }}/r43-stage/cloud
+          if-no-files-found: error
+      - name: Archivia risultati dei test
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ttr-r43-verification
+          path: ${{ runner.temp }}/r43-verification.log
+          if-no-files-found: ignore
