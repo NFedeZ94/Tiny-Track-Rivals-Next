@@ -1,4 +1,4 @@
-name: R22E-E3 - Fluidita traiettorie traffico CPU e supporto Bagno
+name: R22E-E3 - Fluidita traiettorie traffico CPU e supporto Bagno (CI fix)
 on:
   workflow_dispatch:
   push:
@@ -1551,7 +1551,7 @@ jobs:
           cat > "$RUNNER_TEMP/r22ee2-knife.cjs" <<'R22EE2_TEST'
           'use strict';
           const {test}=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-          const dir=process.env.TTR_RULES||path.join(__dirname,'server/engine/js'),core=process.env.TTR_CORE||path.join(dir,'01-core.js'),K=require(core),points=Array.from({length:520},(_,i)=>K.trackPoint(i/520));
+          const dir=path.resolve(process.env.TTR_RULES||path.join(__dirname,'server/engine/js')),core=path.resolve(process.env.TTR_CORE||path.join(dir,'01-core.js')),K=require(core),points=Array.from({length:520},(_,i)=>K.trackPoint(i/520));
           const src=fs.readFileSync(path.join(dir,'06-game-legacy.js'),'utf8');
           const logs=[];const ctx=vm.createContext({points,trackPoint:K.trackPoint,tangent:K.tangent,nearestTrackWindow:K.nearestTrackWindow,clamp:(v,l,h)=>Math.max(l,Math.min(h,v)),ttrRaceSafety:{bridgeLog:(c,k,e)=>logs.push({k,e})}});
           vm.runInContext(src.slice(src.indexOf('function knifeRouteBegin('),src.indexOf('function contactWithProp(')),ctx);
@@ -1569,7 +1569,7 @@ jobs:
           R22EE2_TEST
           for root in _site _site/lab-r22d; do
             node --check "$root/js/06-game-legacy.js"
-            TTR_RULES="$root/js" node --test "$RUNNER_TEMP/r22ee2-knife.cjs"
+            TTR_RULES="$PWD/$root/js" node --test "$RUNNER_TEMP/r22ee2-knife.cjs"
           done
           test "$(cat _site/version.txt)" = 'R22E-E2-MAIN'
           test "$(cat _site/lab-r22d/version.txt)" = 'R22E-E2-ALTARE-COLLAUDO'
@@ -1727,7 +1727,7 @@ jobs:
           R22EE3_TEST
           for root in _site _site/lab-r22d; do
             for f in 06-game-legacy.js 17-bagno-sprint-track.js 17b-bagno-sprint-rules.js; do node --check "$root/js/$f"; done
-            TTR_RULES="$root/js" node --test "$RUNNER_TEMP/r22ee3-traffic.cjs" "$RUNNER_TEMP/r22ee2-knife.cjs"
+            TTR_RULES="$PWD/$root/js" node --test "$RUNNER_TEMP/r22ee3-traffic.cjs" "$RUNNER_TEMP/r22ee2-knife.cjs"
           done
           test "$(cat _site/version.txt)" = 'R22E-E3-MAIN'
           test "$(cat _site/lab-r22d/version.txt)" = 'R22E-E3-ALTARE-COLLAUDO'
